@@ -1,13 +1,13 @@
 {
-  "updated_utc": "2026-12-06T18:44:31Z",
+  "updated_utc": "2026-12-07T00:54:30Z",
   "http": {
-    "tested": 253287,
-    "working": 1031,
-    "failed": 252256
+    "tested": 253423,
+    "working": 906,
+    "failed": 252517
   },
   "socks5": {
-    "tested": 175312,
-    "working": 135,
-    "failed": 175177
+    "tested": 175549,
+    "working": 117,
+    "failed": 175432
   }
 }
