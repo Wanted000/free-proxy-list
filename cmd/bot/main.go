@@ -576,7 +576,7 @@ func updateReadmeStats(path string, nowUTC time.Time, s Stats) error {
 	}
 
 	block := fmt.Sprintf(`%s
-> **Last Updated:** `+"`%s`"+` · **Next Scan:** Automatic every 6 hours (`+"`0 */6 * * *`"+` UTC)
+> **Last Updated:** `+"`%s`"+` · **Next Scan:** Automatic every 1 hour (`+"`0 * * * *`"+` UTC)
 
 | Protocol | Tested | Working | Failed | Pass Rate | Raw List |
 | :--- | :---: | :---: | :---: | :---: | :--- |
@@ -873,7 +873,7 @@ func sendTelegramSummary(botToken, chatID string, httpWorking, socks5Working int
 		"parse_mode":               "HTML",
 		"disable_web_page_preview": true,
 		"text": fmt.Sprintf(
-			"✅ <b>Delivery complete</b>\n🌐 HTTP: <code>%d</code> | 🔒 SOCKS5: <code>%d</code>\n⏱ Next auto scan in <b>6 hours</b>",
+			"✅ <b>Delivery complete</b>\n🌐 HTTP: <code>%d</code> | 🔒 SOCKS5: <code>%d</code>\n⏱ Next auto scan in <b>1 hour</b>",
 			httpWorking, socks5Working,
 		),
 		"reply_markup": map[string]any{
