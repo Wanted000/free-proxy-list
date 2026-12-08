@@ -26,13 +26,54 @@ import (
 const (
 	repoURL       = "https://github.com/sylvanaswindrunner-proxy/free-proxy-list"
 	rawBaseURL    = "https://raw.githubusercontent.com/sylvanaswindrunner-proxy/free-proxy-list/main/proxies"
-	probeHost     = "www.cloudflare.com"
-	probePort     = 443
-	probePath     = "/cdn-cgi/trace"
 	probeUA       = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 	statsStartTag = "<!-- STATS:START -->"
 	statsEndTag   = "<!-- STATS:END -->"
 )
+
+type ProbeTarget struct {
+	Host     string
+	Port     int
+	Path     string
+	Validate func(body []byte) bool
+}
+
+var probeTargets = []ProbeTarget{
+	{
+		Host: "www.cloudflare.com",
+		Port: 443,
+		Path: "/cdn-cgi/trace",
+		Validate: func(body []byte) bool {
+			s := string(body)
+			return strings.Contains(s, "fl=") && strings.Contains(s, "ip=")
+		},
+	},
+	{
+		Host: "github.com",
+		Port: 443,
+		Path: "/",
+		Validate: func(body []byte) bool {
+			return bytes.Contains(body, []byte("GitHub"))
+		},
+	},
+	{
+		Host: "www.youtube.com",
+		Port: 443,
+		Path: "/",
+		Validate: func(body []byte) bool {
+			return bytes.Contains(body, []byte("YouTube"))
+		},
+	},
+	{
+		Host: "www.snapchat.com",
+		Port: 443,
+		Path: "/web",
+		Validate: func(body []byte) bool {
+			// Snapchat is heavily JS-gated. A successful TLS handshake and HTTP 200 is usually enough.
+			return len(body) > 0
+		},
+	},
+}
 
 var socks5Sources = []string{
 	// ── Original sources ───────────────────────────────────────────────
@@ -110,16 +151,14 @@ var socks5Sources = []string{
 	"https://raw.githubusercontent.com/Mohammedcha/ProxRipper/refs/heads/main/full_proxies/socks5.txt",
 	"https://raw.githubusercontent.com/stormsia/proxy-list/refs/heads/main/socks5.txt",
 
-	// ── New: mixed-protocol lists (HTTP+HTTPS+SOCKS4+SOCKS5) ───────────
-	// Non-SOCKS5 entries will simply fail the SOCKS5 handshake.
-	// Including these is harmless but adds wasted dials.
+	// ── New: mixed-protocol lists ──────────────────────────────────────
 	"https://raw.githubusercontent.com/proxifly/free-proxy-list/refs/heads/main/proxies/all/data.txt",
 	"https://raw.githubusercontent.com/iplocate/free-proxy-list/refs/heads/main/all-proxies.txt",
 	"https://raw.githubusercontent.com/ProxyScrape/free-proxy-list/refs/heads/main/proxies/all/data.txt",
 	"https://raw.githubusercontent.com/xyzs996/free-proxy-health-list/refs/heads/main/proxies/latency/fast/data.txt",
 	"https://cdn.jsdelivr.net/gh/proxifly/free-proxy-list@main/proxies/countries/US/data.txt",
 
-	// ── New: US-only SOCKS5 (redundant with globals above, kept anyway) ─
+	// ── New: US-only SOCKS5 ────────────────────────────────────────────
 	"https://raw.githubusercontent.com/proxygenerator1/ProxyGenerator/main/Stable/country/United%20States/socks5.txt",
 	"https://raw.githubusercontent.com/trio666/proxy-checker/main/country/US/socks5.txt",
 	"https://raw.githubusercontent.com/ClearProxy/checked-proxy-list/main/socks5/raw/country/US.txt",
@@ -318,13 +357,8 @@ func verifyAll(candidates []string, concurrency int, checkFn func(string) (time.
 	return result
 }
 
-func isValidTraceBody(body []byte) bool {
-	s := string(body)
-	return strings.Contains(s, "fl=") && strings.Contains(s, "ip=")
-}
-
-func verifyHTTPSOverTunnel(conn net.Conn, start, deadline time.Time) (time.Duration, bool) {
-	tlsConn := tls.Client(conn, &tls.Config{ServerName: probeHost})
+func verifyHTTPSOverTunnel(conn net.Conn, target ProbeTarget, start, deadline time.Time) (time.Duration, bool) {
+	tlsConn := tls.Client(conn, &tls.Config{ServerName: target.Host})
 	ctx, cancel := context.WithDeadline(context.Background(), deadline)
 	defer cancel()
 	if err := tlsConn.HandshakeContext(ctx); err != nil {
@@ -332,7 +366,7 @@ func verifyHTTPSOverTunnel(conn net.Conn, start, deadline time.Time) (time.Durat
 	}
 	_ = tlsConn.SetDeadline(deadline)
 
-	httpReq := "GET " + probePath + " HTTP/1.1\r\nHost: " + probeHost + "\r\nUser-Agent: " + probeUA + "\r\nAccept-Encoding: identity\r\nConnection: close\r\n\r\n"
+	httpReq := "GET " + target.Path + " HTTP/1.1\r\nHost: " + target.Host + "\r\nUser-Agent: " + probeUA + "\r\nAccept-Encoding: identity\r\nConnection: close\r\n\r\n"
 	if _, err := tlsConn.Write([]byte(httpReq)); err != nil {
 		return 0, false
 	}
@@ -346,14 +380,13 @@ func verifyHTTPSOverTunnel(conn net.Conn, start, deadline time.Time) (time.Durat
 		return 0, false
 	}
 	body, err := io.ReadAll(io.LimitReader(resp.Body, 64<<10))
-	if err != nil || !isValidTraceBody(body) {
+	if err != nil || !target.Validate(body) {
 		return 0, false
 	}
 	return time.Since(start), true
 }
 
-// checkSOCKS5 performs an RFC 1928 handshake (no-auth + CONNECT :443), verifies TLS, and checks Cloudflare trace.
-func checkSOCKS5(proxyAddr string, dialTimeout, totalTimeout time.Duration) (time.Duration, bool) {
+func checkSOCKS5(proxyAddr string, target ProbeTarget, dialTimeout, totalTimeout time.Duration) (time.Duration, bool) {
 	start := time.Now()
 	deadline := start.Add(totalTimeout)
 
@@ -376,11 +409,11 @@ func checkSOCKS5(proxyAddr string, dialTimeout, totalTimeout time.Duration) (tim
 		return 0, false
 	}
 
-	// 2. CONNECT request to probeHost:443 (ATYP=0x03 domain)
-	req := make([]byte, 0, 7+len(probeHost))
-	req = append(req, 0x05, 0x01, 0x00, 0x03, byte(len(probeHost)))
-	req = append(req, probeHost...)
-	req = append(req, byte(probePort>>8), byte(probePort&0xff))
+	// 2. CONNECT request to target (ATYP=0x03 domain)
+	req := make([]byte, 0, 7+len(target.Host))
+	req = append(req, 0x05, 0x01, 0x00, 0x03, byte(len(target.Host)))
+	req = append(req, target.Host...)
+	req = append(req, byte(target.Port>>8), byte(target.Port&0xff))
 	if _, err := conn.Write(req); err != nil {
 		return 0, false
 	}
@@ -418,7 +451,7 @@ func checkSOCKS5(proxyAddr string, dialTimeout, totalTimeout time.Duration) (tim
 		return 0, false
 	}
 
-	return verifyHTTPSOverTunnel(conn, start, deadline)
+	return verifyHTTPSOverTunnel(conn, target, start, deadline)
 }
 
 func formatLines(items []string) []byte {
@@ -786,7 +819,12 @@ func main() {
 	tracker.update()
 
 	socks5Working := verifyAll(socks5Candidates, concurrency, func(addr string) (time.Duration, bool) {
-		return checkSOCKS5(addr, dialTimeout, timeout)
+		for _, target := range probeTargets {
+			if latency, ok := checkSOCKS5(addr, target, dialTimeout, timeout); ok {
+				return latency, true
+			}
+		}
+		return 0, false
 	}, func(checked, working int) {
 		tracker.setSOCKS5Progress(checked, working)
 		tracker.update()
