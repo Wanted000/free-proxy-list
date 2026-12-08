@@ -899,26 +899,47 @@ func main() {
 
 	// Format the final output into two categories
 	var snapchatProxies, otherProxies []string
+	var snapchatRaw, otherRaw []string // Added raw lists for easy copying
+
 	for _, p := range finalWorking {
 		line := fmt.Sprintf("%s | %dms", p.addr, p.latency.Milliseconds())
 		if p.target == "Snapchat" {
 			snapchatProxies = append(snapchatProxies, line)
+			snapchatRaw = append(snapchatRaw, p.addr)
 		} else {
 			otherProxies = append(otherProxies, line)
+			otherRaw = append(otherRaw, p.addr)
 		}
 	}
 
 	var socks5Working []string
+
+	// 1. Latency Sections
 	if len(snapchatProxies) > 0 {
 		socks5Working = append(socks5Working, "==== WORKS FOR SNAPCHAT ====")
 		socks5Working = append(socks5Working, snapchatProxies...)
+		socks5Working = append(socks5Working, "") // Spacer
 	}
 	if len(otherProxies) > 0 {
-		if len(socks5Working) > 0 {
-			socks5Working = append(socks5Working, "") // Blank line between sections
-		}
 		socks5Working = append(socks5Working, "==== OTHER WORKING PROXIES ====")
 		socks5Working = append(socks5Working, otherProxies...)
+		socks5Working = append(socks5Working, "") // Spacer
+	}
+
+	// 2. Raw Sections (No ms, just IP:PORT)
+	if len(snapchatRaw) > 0 {
+		socks5Working = append(socks5Working, "==== RAW SNAPCHAT PROXIES ====")
+		socks5Working = append(socks5Working, snapchatRaw...)
+		socks5Working = append(socks5Working, "") // Spacer
+	}
+	if len(otherRaw) > 0 {
+		socks5Working = append(socks5Working, "==== RAW OTHER PROXIES ====")
+		socks5Working = append(socks5Working, otherRaw...)
+	}
+
+	// Remove the very last blank line so the file ends cleanly
+	if len(socks5Working) > 0 && socks5Working[len(socks5Working)-1] == "" {
+		socks5Working = socks5Working[:len(socks5Working)-1]
 	}
 
 	// Use the actual count, not the length of the text slice (which includes headers)
