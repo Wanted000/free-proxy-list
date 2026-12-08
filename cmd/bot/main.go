@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"github.com/oschwald/geoip2-golang"
 	"log"
 	"mime/multipart"
 	"net"
@@ -773,6 +774,34 @@ func sendTelegramSummary(botToken, chatID string, socks5Working int) error {
 	return err
 }
 
+func filterUSProxies(proxies []string, dbPath string) []string {
+	db, err := geoip2.Open(dbPath)
+	if err != nil {
+		log.Printf("warn: failed to open GeoIP db %s: %v (proceeding without US filter)", dbPath, err)
+		return proxies // Fallback: return all if DB fails so the bot doesn't die
+	}
+	defer db.Close()
+
+	var filtered []string
+	for _, proxy := range proxies {
+		host, _, err := net.SplitHostPort(proxy)
+		if err != nil {
+			continue
+		}
+		ip := net.ParseIP(host)
+		if ip == nil {
+			continue
+		}
+
+		record, err := db.Country(ip)
+		if err != nil || record.Country.IsoCode != "US" {
+			continue
+		}
+		filtered = append(filtered, proxy)
+	}
+	return filtered
+}
+
 func main() {
 	concurrency := envInt("CONCURRENCY", 2500, 1, 8000)
 	dialTimeoutSec := envInt("DIAL_TIMEOUT_SEC", 3, 1, 15)
@@ -797,6 +826,10 @@ func main() {
 	log.Printf("Gathering SOCKS5 proxies (concurrency=%d, dialTimeout=%s, totalTimeout=%s)...", concurrency, dialTimeout, timeout)
 	socks5Candidates := gatherProxies(socks5Sources, 15*time.Second)
 	log.Printf("Gathered unique SOCKS5 candidates: %d", len(socks5Candidates))
+
+	log.Println("Filtering for US proxies via GeoIP...")
+	socks5Candidates = filterUSProxies(socks5Candidates, "GeoLite2-Country.mmdb")
+	log.Printf("Filtered down to %d US SOCKS5 candidates", len(socks5Candidates))
 
 	tracker.setTotals(len(socks5Candidates))
 	tracker.setPhase("socks5")
