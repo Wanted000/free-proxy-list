@@ -700,6 +700,8 @@ func (t *liveTracker) renderLocked() string {
 		header = "🔄 Live Proxy Scan — Checking SOCKS5..."
 	case "verifying":
 		header = "🛡️ Live Proxy Scan — Final Slow Verification..."
+	case "verifying2":
+		header = "🛡️ Live Proxy Scan — Ultra Slow Verification..."
 	case "uploading":
 		header = "📤 Uploading verified proxy files to Telegram..."
 	case "done":
@@ -897,8 +899,50 @@ func main() {
 		log.Printf("Final slow verification: %d proxies survived", len(finalWorking))
 	}
 
+	// --- TERTIARY VALIDATION (ULTRA SLOW) ---
+	if len(finalWorking) > 0 {
+		log.Printf("Starting ultra-slow re-verification for %d proxies...", len(finalWorking))
+
+		tracker.setPhase("verifying2")
+		tracker.setTotals(len(finalWorking))
+		tracker.setSOCKS5Progress(0, 0)
+		tracker.update()
+
+		// Even longer timeouts for the third pass (e.g., +4s dial, +8s total)
+		ultraSlowDialTimeout := dialTimeout + (4 * time.Second)
+		ultraSlowTimeout := timeout + (8 * time.Second)
+
+		var pass3Candidates []string
+		for _, p := range finalWorking {
+			pass3Candidates = append(pass3Candidates, p.addr)
+		}
+
+		finalWorking = verifyAll(pass3Candidates, concurrency, func(addr string) (time.Duration, string, bool) {
+			// 1. Try Snapchat first
+			for _, target := range probeTargets {
+				if target.Name == "Snapchat" {
+					if latency, ok := checkSOCKS5(addr, target, ultraSlowDialTimeout, ultraSlowTimeout); ok {
+						return latency, "Snapchat", true
+					}
+				}
+			}
+			// 2. If Snapchat fails, try the other targets
+			for _, target := range probeTargets {
+				if target.Name != "Snapchat" {
+					if latency, ok := checkSOCKS5(addr, target, ultraSlowDialTimeout, ultraSlowTimeout); ok {
+						return latency, target.Name, true
+					}
+				}
+			}
+			return 0, "", false
+		}, func(checked, working int) {
+			tracker.setSOCKS5Progress(checked, working)
+			tracker.update()
+		})
+		log.Printf("Ultra-slow verification: %d proxies survived", len(finalWorking))
+	}
+
 	// Format the final output into two categories
-	// Format the final output into categories
 	var snapchatProxies, otherProxies []string
 	var snapchatRaw, otherRaw []string
 	var fastRaw, normalRaw []string // Added fast and normal lists
