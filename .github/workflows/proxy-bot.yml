@@ -26,6 +26,9 @@ jobs:
         with:
           go-version: '1.23'
 
+      - name: Install dependencies
+        run: go get github.com/oschwald/geoip2-golang
+
       - name: Run proxy scanner and Telegram publisher
         env:
           BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
