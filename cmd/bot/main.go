@@ -8,7 +8,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"github.com/oschwald/geoip2-golang"
 	"log"
 	"mime/multipart"
 	"net"
@@ -22,6 +21,8 @@ import (
 	"sync"
 	"sync/atomic"
 	"time"
+
+	"github.com/oschwald/geoip2-golang"
 )
 
 const (
@@ -697,6 +698,8 @@ func (t *liveTracker) renderLocked() string {
 		return "🔄 Proxy Scan Started\n📥 Gathering proxy lists from sources..."
 	case "socks5":
 		header = "🔄 Live Proxy Scan — Checking SOCKS5..."
+	case "verifying":
+		header = "🛡️ Live Proxy Scan — Final Slow Verification..."
 	case "uploading":
 		header = "📤 Uploading verified proxy files to Telegram..."
 	case "done":
@@ -846,7 +849,34 @@ func main() {
 		tracker.setSOCKS5Progress(checked, working)
 		tracker.update()
 	})
-	log.Printf("Verified SOCKS5 proxies: %d / %d working", len(socks5Working), len(socks5Candidates))
+	log.Printf("Initial check: %d / %d working", len(socks5Working), len(socks5Candidates))
+
+	// --- SECONDARY VALIDATION (SLOWER) ---
+	if len(socks5Working) > 0 {
+		log.Printf("Starting slow re-verification for %d proxies...", len(socks5Working))
+
+		tracker.setPhase("verifying")
+		tracker.setTotals(len(socks5Working))
+		tracker.setSOCKS5Progress(0, 0)
+		tracker.update()
+
+		// Increase timeouts for the second pass (e.g., +2 seconds for dial, +4 seconds for total)
+		slowDialTimeout := dialTimeout + (2 * time.Second)
+		slowTimeout := timeout + (4 * time.Second)
+
+		socks5Working = verifyAll(socks5Working, concurrency, func(addr string) (time.Duration, bool) {
+			for _, target := range probeTargets {
+				if latency, ok := checkSOCKS5(addr, target, slowDialTimeout, slowTimeout); ok {
+					return latency, true
+				}
+			}
+			return 0, false
+		}, func(checked, working int) {
+			tracker.setSOCKS5Progress(checked, working)
+			tracker.update()
+		})
+		log.Printf("Final slow verification: %d proxies survived", len(socks5Working))
+	}
 
 	nowUTC := time.Now().UTC()
 	stats := Stats{
