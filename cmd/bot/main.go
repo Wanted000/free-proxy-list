@@ -898,17 +898,28 @@ func main() {
 	}
 
 	// Format the final output into two categories
+	// Format the final output into categories
 	var snapchatProxies, otherProxies []string
-	var snapchatRaw, otherRaw []string // Added raw lists for easy copying
+	var snapchatRaw, otherRaw []string
+	var fastRaw, normalRaw []string // Added fast and normal lists
 
 	for _, p := range finalWorking {
-		line := fmt.Sprintf("%s | %dms", p.addr, p.latency.Milliseconds())
+		ms := p.latency.Milliseconds()
+		line := fmt.Sprintf("%s | %dms", p.addr, ms)
+
 		if p.target == "Snapchat" {
 			snapchatProxies = append(snapchatProxies, line)
 			snapchatRaw = append(snapchatRaw, p.addr)
 		} else {
 			otherProxies = append(otherProxies, line)
 			otherRaw = append(otherRaw, p.addr)
+		}
+
+		// Categorize by speed (since finalWorking is already sorted fastest to slowest)
+		if ms <= 3000 {
+			fastRaw = append(fastRaw, p.addr)
+		} else if ms > 3000 && ms <= 10000 {
+			normalRaw = append(normalRaw, p.addr)
 		}
 	}
 
@@ -935,6 +946,18 @@ func main() {
 	if len(otherRaw) > 0 {
 		socks5Working = append(socks5Working, "==== RAW OTHER PROXIES ====")
 		socks5Working = append(socks5Working, otherRaw...)
+		socks5Working = append(socks5Working, "") // Spacer
+	}
+
+	// 3. Speed Sections
+	if len(fastRaw) > 0 {
+		socks5Working = append(socks5Working, "==== FAST PROXIES (0-3000ms) ====")
+		socks5Working = append(socks5Working, fastRaw...)
+		socks5Working = append(socks5Working, "") // Spacer
+	}
+	if len(normalRaw) > 0 {
+		socks5Working = append(socks5Working, "==== NORMAL PROXIES (3000-10000ms) ====")
+		socks5Working = append(socks5Working, normalRaw...)
 	}
 
 	// Remove the very last blank line so the file ends cleanly
