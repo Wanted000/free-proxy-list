@@ -34,6 +34,7 @@ const (
 )
 
 type ProbeTarget struct {
+	Name     string
 	Host     string
 	Port     int
 	Path     string
@@ -42,6 +43,7 @@ type ProbeTarget struct {
 
 var probeTargets = []ProbeTarget{
 	{
+		Name: "Cloudflare",
 		Host: "www.cloudflare.com",
 		Port: 443,
 		Path: "/cdn-cgi/trace",
@@ -51,6 +53,7 @@ var probeTargets = []ProbeTarget{
 		},
 	},
 	{
+		Name: "Snapchat",
 		Host: "www.snapchat.com",
 		Port: 443,
 		Path: "/web",
@@ -261,9 +264,10 @@ func gatherProxies(sources []string, timeout time.Duration) []string {
 type checkedProxy struct {
 	addr    string
 	latency time.Duration
+	target  string
 }
 
-func verifyAll(candidates []string, concurrency int, checkFn func(string) (time.Duration, bool), onProgress func(checked, working int)) []checkedProxy {
+func verifyAll(candidates []string, concurrency int, checkFn func(string) (time.Duration, string, bool), onProgress func(checked, working int)) []checkedProxy {
 	if len(candidates) == 0 {
 		if onProgress != nil {
 			onProgress(0, 0)
@@ -287,12 +291,12 @@ func verifyAll(candidates []string, concurrency int, checkFn func(string) (time.
 		go func() {
 			defer wg.Done()
 			for addr := range jobs {
-				latency, ok := checkFn(addr)
+				latency, targetName, ok := checkFn(addr)
 				checked.Add(1)
 				if ok {
 					workingCount.Add(1)
 					mu.Lock()
-					working = append(working, checkedProxy{addr: addr, latency: latency})
+					working = append(working, checkedProxy{addr: addr, latency: latency, target: targetName})
 					mu.Unlock()
 				}
 			}
@@ -834,13 +838,13 @@ func main() {
 	tracker.setPhase("socks5")
 	tracker.update()
 
-	pass1Working := verifyAll(socks5Candidates, concurrency, func(addr string) (time.Duration, bool) {
+	pass1Working := verifyAll(socks5Candidates, concurrency, func(addr string) (time.Duration, string, bool) {
 		for _, target := range probeTargets {
 			if latency, ok := checkSOCKS5(addr, target, dialTimeout, timeout); ok {
-				return latency, true
+				return latency, target.Name, true
 			}
 		}
-		return 0, false
+		return 0, "", false
 	}, func(checked, working int) {
 		tracker.setSOCKS5Progress(checked, working)
 		tracker.update()
@@ -868,13 +872,24 @@ func main() {
 			pass2Candidates = append(pass2Candidates, p.addr)
 		}
 
-		finalWorking = verifyAll(pass2Candidates, concurrency, func(addr string) (time.Duration, bool) {
+		finalWorking = verifyAll(pass2Candidates, concurrency, func(addr string) (time.Duration, string, bool) {
+			// 1. Try Snapchat first
 			for _, target := range probeTargets {
-				if latency, ok := checkSOCKS5(addr, target, slowDialTimeout, slowTimeout); ok {
-					return latency, true
+				if target.Name == "Snapchat" {
+					if latency, ok := checkSOCKS5(addr, target, slowDialTimeout, slowTimeout); ok {
+						return latency, "Snapchat", true
+					}
 				}
 			}
-			return 0, false
+			// 2. If Snapchat fails, try the other targets (like Cloudflare)
+			for _, target := range probeTargets {
+				if target.Name != "Snapchat" {
+					if latency, ok := checkSOCKS5(addr, target, slowDialTimeout, slowTimeout); ok {
+						return latency, target.Name, true
+					}
+				}
+			}
+			return 0, "", false
 		}, func(checked, working int) {
 			tracker.setSOCKS5Progress(checked, working)
 			tracker.update()
@@ -882,19 +897,40 @@ func main() {
 		log.Printf("Final slow verification: %d proxies survived", len(finalWorking))
 	}
 
-	// Format the final output to include milliseconds (e.g., "1.2.3.4:8080 | 123ms")
-	socks5Working := make([]string, len(finalWorking))
-	for i, p := range finalWorking {
-		socks5Working[i] = fmt.Sprintf("%s | %dms", p.addr, p.latency.Milliseconds())
+	// Format the final output into two categories
+	var snapchatProxies, otherProxies []string
+	for _, p := range finalWorking {
+		line := fmt.Sprintf("%s | %dms", p.addr, p.latency.Milliseconds())
+		if p.target == "Snapchat" {
+			snapchatProxies = append(snapchatProxies, line)
+		} else {
+			otherProxies = append(otherProxies, line)
+		}
 	}
+
+	var socks5Working []string
+	if len(snapchatProxies) > 0 {
+		socks5Working = append(socks5Working, "==== WORKS FOR SNAPCHAT ====")
+		socks5Working = append(socks5Working, snapchatProxies...)
+	}
+	if len(otherProxies) > 0 {
+		if len(socks5Working) > 0 {
+			socks5Working = append(socks5Working, "") // Blank line between sections
+		}
+		socks5Working = append(socks5Working, "==== OTHER WORKING PROXIES ====")
+		socks5Working = append(socks5Working, otherProxies...)
+	}
+
+	// Use the actual count, not the length of the text slice (which includes headers)
+	workingCount := len(finalWorking)
 
 	nowUTC := time.Now().UTC()
 	stats := Stats{
 		UpdatedUTC: nowUTC.Format(time.RFC3339),
 		SOCKS5: ProtocolStats{
 			Tested:  len(socks5Candidates),
-			Working: len(socks5Working),
-			Failed:  len(socks5Candidates) - len(socks5Working),
+			Working: workingCount,
+			Failed:  len(socks5Candidates) - workingCount,
 		},
 	}
 
@@ -913,7 +949,7 @@ func main() {
 	fileTS := nowUTC.Format("20060102_150405")
 	displayTS := nowUTC.Format("2006-01-02 15:04 UTC")
 
-	if len(socks5Working) > 0 {
+	if workingCount > 0 {
 		caption := fmt.Sprintf(
 			"🔒 <b>SOCKS5 PROXY LIST</b>\n📊 Tested: <code>%d</code>\n✅ Working: <code>%d</code>\n❌ Failed: <code>%d</code>\n🕒 <code>%s</code>\n\n======================\n<b>List Of My Telegram Channel</b>\nhttps://t.me/HQPROX\nhttps://t.me/OneForAllHub\n======================\n⭐ <b>Star on GitHub:</b>\n%s",
 			stats.SOCKS5.Tested, stats.SOCKS5.Working, stats.SOCKS5.Failed, displayTS, repoURL,
