@@ -43,7 +43,6 @@ type ProbeTarget struct {
 
 var probeTargets = []ProbeTarget{
 	{
-		Name: "Cloudflare",
 		Host: "www.cloudflare.com",
 		Port: 443,
 		Path: "/cdn-cgi/trace",
@@ -53,7 +52,22 @@ var probeTargets = []ProbeTarget{
 		},
 	},
 	{
-		Name: "Snapchat",
+		Host: "github.com",
+		Port: 443,
+		Path: "/",
+		Validate: func(body []byte) bool {
+			return bytes.Contains(body, []byte("GitHub"))
+		},
+	},
+	{
+		Host: "www.youtube.com",
+		Port: 443,
+		Path: "/",
+		Validate: func(body []byte) bool {
+			return bytes.Contains(body, []byte("YouTube"))
+		},
+	},
+	{
 		Host: "www.snapchat.com",
 		Port: 443,
 		Path: "/web",
