@@ -323,7 +323,7 @@ func verifyAll(candidates []string, concurrency int, checkFn func(string) (time.
 		tickerWg.Add(1)
 		go func() {
 			defer tickerWg.Done()
-			ticker := time.NewTicker(3 * time.Second)
+			ticker := time.NewTicker(1 * time.Second)
 			defer ticker.Stop()
 			for {
 				select {
@@ -643,16 +643,17 @@ func formatDuration(d time.Duration) string {
 }
 
 type liveTracker struct {
-	botToken      string
-	chatID        string
-	msgID         int64
-	startedAt     time.Time
-	lastText      string
-	mu            sync.Mutex
-	phase         string
-	socks5Total   int
-	socks5Checked int
-	socks5Working int
+	botToken       string
+	chatID         string
+	msgID          int64
+	startedAt      time.Time
+	phaseStartedAt time.Time
+	lastText       string
+	mu             sync.Mutex
+	phase          string
+	socks5Total    int
+	socks5Checked  int
+	socks5Working  int
 }
 
 func (t *liveTracker) start() {
@@ -684,6 +685,7 @@ func (t *liveTracker) setTotals(socks5Total int) {
 func (t *liveTracker) setPhase(phase string) {
 	t.mu.Lock()
 	t.phase = phase
+	t.phaseStartedAt = time.Now()
 	t.mu.Unlock()
 }
 
@@ -727,13 +729,32 @@ func (t *liveTracker) renderLocked() string {
 		socks5Failed = 0
 	}
 
+	// Calculate ETA
+	etaStr := "Calculating..."
+	if t.socks5Total > 0 && t.socks5Checked > 0 {
+		elapsed := time.Since(t.phaseStartedAt).Seconds()
+		if elapsed > 0 {
+			rate := float64(t.socks5Checked) / elapsed
+			remaining := float64(t.socks5Total - t.socks5Checked)
+			if remaining > 0 && rate > 0 {
+				etaSecs := remaining / rate
+				etaStr = formatDuration(time.Duration(etaSecs) * time.Second)
+			} else {
+				etaStr = "Finishing up..."
+			}
+		}
+	} else if t.phase == "gathering" {
+		etaStr = "Gathering lists..."
+	}
+
 	return fmt.Sprintf(
-		"%s\n⏱ Elapsed: %s\n\n"+
+		"%s\n⏱ Elapsed: %s | ⏳ ETA: %s\n\n"+
 			"🔒 SOCKS5 Proxies (Collected: %d)\n"+
 			"%s %d%% (%d / %d)\n"+
 			"✅ Working: %d | ❌ Failed: %d",
 		header,
 		formatDuration(time.Since(t.startedAt)),
+		etaStr,
 		t.socks5Total,
 		renderBar(t.socks5Checked, t.socks5Total), pct(t.socks5Checked, t.socks5Total), t.socks5Checked, t.socks5Total,
 		t.socks5Working, socks5Failed,
