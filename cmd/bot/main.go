@@ -263,7 +263,7 @@ type checkedProxy struct {
 	latency time.Duration
 }
 
-func verifyAll(candidates []string, concurrency int, checkFn func(string) (time.Duration, bool), onProgress func(checked, working int)) []string {
+func verifyAll(candidates []string, concurrency int, checkFn func(string) (time.Duration, bool), onProgress func(checked, working int)) []checkedProxy {
 	if len(candidates) == 0 {
 		if onProgress != nil {
 			onProgress(0, 0)
@@ -336,11 +336,7 @@ func verifyAll(candidates []string, concurrency int, checkFn func(string) (time.
 		}
 		return working[i].latency < working[j].latency
 	})
-	result := make([]string, len(working))
-	for i, p := range working {
-		result[i] = p.addr
-	}
-	return result
+	return working
 }
 
 func verifyHTTPSOverTunnel(conn net.Conn, target ProbeTarget, start, deadline time.Time) (time.Duration, bool) {
@@ -838,7 +834,7 @@ func main() {
 	tracker.setPhase("socks5")
 	tracker.update()
 
-	socks5Working := verifyAll(socks5Candidates, concurrency, func(addr string) (time.Duration, bool) {
+	pass1Working := verifyAll(socks5Candidates, concurrency, func(addr string) (time.Duration, bool) {
 		for _, target := range probeTargets {
 			if latency, ok := checkSOCKS5(addr, target, dialTimeout, timeout); ok {
 				return latency, true
@@ -849,22 +845,30 @@ func main() {
 		tracker.setSOCKS5Progress(checked, working)
 		tracker.update()
 	})
-	log.Printf("Initial check: %d / %d working", len(socks5Working), len(socks5Candidates))
+	log.Printf("Initial check: %d / %d working", len(pass1Working), len(socks5Candidates))
+
+	finalWorking := pass1Working
 
 	// --- SECONDARY VALIDATION (SLOWER) ---
-	if len(socks5Working) > 0 {
-		log.Printf("Starting slow re-verification for %d proxies...", len(socks5Working))
+	if len(pass1Working) > 0 {
+		log.Printf("Starting slow re-verification for %d proxies...", len(pass1Working))
 
 		tracker.setPhase("verifying")
-		tracker.setTotals(len(socks5Working))
+		tracker.setTotals(len(pass1Working))
 		tracker.setSOCKS5Progress(0, 0)
 		tracker.update()
 
-		// Increase timeouts for the second pass (e.g., +2 seconds for dial, +4 seconds for total)
+		// Increase timeouts for the second pass
 		slowDialTimeout := dialTimeout + (2 * time.Second)
 		slowTimeout := timeout + (4 * time.Second)
 
-		socks5Working = verifyAll(socks5Working, concurrency, func(addr string) (time.Duration, bool) {
+		// Extract just the addresses for the second pass
+		var pass2Candidates []string
+		for _, p := range pass1Working {
+			pass2Candidates = append(pass2Candidates, p.addr)
+		}
+
+		finalWorking = verifyAll(pass2Candidates, concurrency, func(addr string) (time.Duration, bool) {
 			for _, target := range probeTargets {
 				if latency, ok := checkSOCKS5(addr, target, slowDialTimeout, slowTimeout); ok {
 					return latency, true
@@ -875,7 +879,13 @@ func main() {
 			tracker.setSOCKS5Progress(checked, working)
 			tracker.update()
 		})
-		log.Printf("Final slow verification: %d proxies survived", len(socks5Working))
+		log.Printf("Final slow verification: %d proxies survived", len(finalWorking))
+	}
+
+	// Format the final output to include milliseconds (e.g., "1.2.3.4:8080 | 123ms")
+	socks5Working := make([]string, len(finalWorking))
+	for i, p := range finalWorking {
+		socks5Working[i] = fmt.Sprintf("%s | %dms", p.addr, p.latency.Milliseconds())
 	}
 
 	nowUTC := time.Now().UTC()
