@@ -34,104 +34,8 @@ const (
 	statsEndTag   = "<!-- STATS:END -->"
 )
 
-var httpSources = []string{
-	"https://raw.githubusercontent.com/TheSpeedX/PROXY-List/master/http.txt",
-	"https://raw.githubusercontent.com/monosans/proxy-list/main/proxies/http.txt",
-	"https://raw.githubusercontent.com/monosans/proxy-list/main/proxies_anonymous/http.txt",
-	"https://raw.githubusercontent.com/ALIILAPRO/Proxy/main/http.txt",
-	"https://raw.githubusercontent.com/prxchk/proxy-list/main/http.txt",
-	"https://raw.githubusercontent.com/komutan234/Proxy-List-Free/main/proxies/http.txt",
-	"https://raw.githubusercontent.com/ErcinDedeoglu/proxies/main/proxies/http.txt",
-	"https://raw.githubusercontent.com/ErcinDedeoglu/proxies/main/proxies/https.txt",
-	"https://raw.githubusercontent.com/MuRongPIG/Proxy-Master/main/http.txt",
-	"https://cdn.jsdelivr.net/gh/proxifly/free-proxy-list@main/proxies/protocols/http/data.txt",
-	"https://cdn.jsdelivr.net/gh/proxifly/free-proxy-list@main/proxies/protocols/https/data.txt",
-	"https://raw.githubusercontent.com/roosterkid/openproxylist/main/HTTPS_RAW.txt",
-	"https://raw.githubusercontent.com/vakhov/fresh-proxy-list/master/http.txt",
-	"https://raw.githubusercontent.com/vakhov/fresh-proxy-list/master/https.txt",
-	"https://raw.githubusercontent.com/Zaeem20/FREE_PROXIES_LIST/master/http.txt",
-	"https://raw.githubusercontent.com/Zaeem20/FREE_PROXIES_LIST/master/https.txt",
-	"https://raw.githubusercontent.com/clarketm/proxy-list/master/proxy-list-raw.txt",
-	"https://raw.githubusercontent.com/ShiftyTR/Proxy-List/master/http.txt",
-	"https://raw.githubusercontent.com/ShiftyTR/Proxy-List/master/https.txt",
-	"https://raw.githubusercontent.com/mmpx12/proxy-list/master/http.txt",
-	"https://raw.githubusercontent.com/mmpx12/proxy-list/master/https.txt",
-	"https://raw.githubusercontent.com/sunny9577/proxy-scraper/master/generated/http_proxies.txt",
-	"https://raw.githubusercontent.com/officialputuid/KangProxy/KangProxy/xResults/Proxies/HTTP.txt",
-	"https://raw.githubusercontent.com/officialputuid/KangProxy/KangProxy/xResults/Proxies/HTTPS.txt",
-	"https://raw.githubusercontent.com/rdavydov/proxy-list/main/proxies/http.txt",
-	"https://raw.githubusercontent.com/rdavydov/proxy-list/main/proxies_anonymous/http.txt",
-	"https://raw.githubusercontent.com/jetkai/proxy-list/main/online-proxies/txt/proxies-http.txt",
-	"https://raw.githubusercontent.com/jetkai/proxy-list/main/online-proxies/txt/proxies-https.txt",
-	"https://raw.githubusercontent.com/elliottophellia/yakumo/master/results/http/global/http_checked.txt",
-	"https://raw.githubusercontent.com/zevtyardt/proxy-list/main/http.txt",
-	"https://raw.githubusercontent.com/Tsprnay/Proxy-lists/master/proxies/http.txt",
-	"https://raw.githubusercontent.com/Tsprnay/Proxy-lists/master/proxies/https.txt",
-	"https://raw.githubusercontent.com/ProxyScraper/ProxyScraper/main/http.txt",
-	"https://raw.githubusercontent.com/yemixzy/proxy-list/main/proxies/http.txt",
-	"https://raw.githubusercontent.com/saisuiu/Lionkings-Http-Proxys-Proxies/main/free.txt",
-	"https://raw.githubusercontent.com/HyperBeats/proxy-list/main/http.txt",
-	"https://raw.githubusercontent.com/mertguvencli/http-proxy-list/main/proxy-list/data.txt",
-	"https://raw.githubusercontent.com/almroot/proxylist/master/list.txt",
-	"https://raw.githubusercontent.com/aslisk/proxyhttps/main/https.txt",
-	"https://raw.githubusercontent.com/hendrikbgr/Free-Proxy-Repo/master/proxy_list.txt",
-	"https://raw.githubusercontent.com/B4RC0DE-TM/proxy-list/main/HTTP.txt",
-	"https://raw.githubusercontent.com/RX4096/proxy-list/main/online/http.txt",
-	"https://raw.githubusercontent.com/RX4096/proxy-list/main/online/https.txt",
-	"https://raw.githubusercontent.com/proxy4parsing/proxy-list/main/http.txt",
-	"https://raw.githubusercontent.com/dpangestuw/Free-Proxy/main/http_proxies.txt",
-	"https://raw.githubusercontent.com/tuanminpay/live-proxy/master/http.txt",
-	"https://api.proxyscrape.com/v2/?request=displayproxies&protocol=http&timeout=10000&country=all&ssl=all&anonymity=all",
-	"https://api.proxyscrape.com/v3/free-proxy-list/get?request=displayproxies&protocol=http&proxy_format=ipport&format=text&timeout=20000",
-	"https://www.proxy-list.download/api/v1/get?type=http",
-	"https://www.proxy-list.download/api/v1/get?type=https",
-	"https://api.openproxylist.xyz/http.txt",
-	"https://proxyspace.pro/http.txt",
-	"https://proxyspace.pro/https.txt",
-	"https://api.proxyscrape.com/v4/free-proxy-list/get?request=display_proxies&protocol=http&proxy_format=ipport&format=text&timeout=20000",
-	"https://free-proxy-list.net/",
-	"https://www.sslproxies.org/",
-	"https://www.us-proxy.org/",
-	"https://free-proxy-list.net/uk-proxy.html",
-	"https://free-proxy-list.net/anonymous-proxy.html",
-	"https://openproxy.space/list/http",
-	"https://spys.me/proxy.txt",
-	"https://multiproxy.org/txt_all/proxy.txt",
-	"https://rootjazz.com/proxies/proxies.txt",
-	"https://www.proxyscan.io/download?type=http",
-	"https://www.proxyscan.io/download?type=https",
-	"https://proxylist.geonode.com/api/proxy-list?limit=500&page=1&sort_by=lastChecked&sort_type=desc&protocols=http,https",
-	"https://proxylist.geonode.com/api/proxy-list?limit=500&page=2&sort_by=lastChecked&sort_type=desc&protocols=http,https",
-	"https://proxylist.geonode.com/api/proxy-list?limit=500&page=3&sort_by=lastChecked&sort_type=desc&protocols=http,https",
-	"https://proxylist.geonode.com/api/proxy-list?limit=500&page=4&sort_by=lastChecked&sort_type=desc&protocols=http,https",
-	"https://raw.githubusercontent.com/r00tee/Proxy-List/main/Https.txt",
-	"https://raw.githubusercontent.com/casals-ar/proxy-list/main/http",
-	"https://raw.githubusercontent.com/casals-ar/proxy-list/main/https",
-	"https://raw.githubusercontent.com/im-razvan/proxy_list/main/http.txt",
-	"https://raw.githubusercontent.com/Noctiro/getproxy/master/file/http.txt",
-	"https://raw.githubusercontent.com/Noctiro/getproxy/master/file/https.txt",
-	"https://raw.githubusercontent.com/BreakingTechFr/Proxy_Free/main/proxies/http.txt",
-	"https://raw.githubusercontent.com/BreakingTechFr/Proxy_Free/main/proxies/https.txt",
-	"https://raw.githubusercontent.com/Anonym0usWork1221/Free-Proxies/main/proxy_files/http_proxies.txt",
-	"https://raw.githubusercontent.com/Anonym0usWork1221/Free-Proxies/main/proxy_files/https_proxies.txt",
-	"https://raw.githubusercontent.com/zenjahid/FreeProxy4u/master/http.txt",
-	"https://raw.githubusercontent.com/proxylist-to/proxy-list/main/http.txt",
-	"https://raw.githubusercontent.com/ObcbO/getproxy/master/file/http.txt",
-	"https://raw.githubusercontent.com/ObcbO/getproxy/master/file/https.txt",
-	"https://raw.githubusercontent.com/fahimscirex/proxybd/master/proxylist/http.txt",
-	"https://raw.githubusercontent.com/andigwandi/free-proxy/main/proxy_list.txt",
-	"https://raw.githubusercontent.com/fyvri/fresh-proxy-list/archive/storage/classic/http.txt",
-	"https://raw.githubusercontent.com/fyvri/fresh-proxy-list/archive/storage/classic/https.txt",
-	"https://raw.githubusercontent.com/ebrasha/abdal-proxy-hub/main/http-proxy-list-by-EbraSha.txt",
-	"https://raw.githubusercontent.com/ebrasha/abdal-proxy-hub/main/https-proxy-list-by-EbraSha.txt",
-	"https://raw.githubusercontent.com/gfpcom/free-proxy-list/main/list/http.txt",
-	"https://raw.githubusercontent.com/gfpcom/free-proxy-list/main/list/https.txt",
-	"https://raw.githubusercontent.com/Skillter/ProxyGather/master/proxies/working-proxies-http.txt",
-	"https://raw.githubusercontent.com/TuanMinPay/live-proxy/master/all.txt",
-	"https://raw.githubusercontent.com/saisuiu/uiu/main/free.txt",
-}
-
 var socks5Sources = []string{
+	// ── Original sources ───────────────────────────────────────────────
 	"https://raw.githubusercontent.com/TheSpeedX/PROXY-List/master/socks5.txt",
 	"https://raw.githubusercontent.com/TheSpeedX/SOCKS-List/master/socks5.txt",
 	"https://raw.githubusercontent.com/monosans/proxy-list/main/proxies/socks5.txt",
@@ -191,6 +95,35 @@ var socks5Sources = []string{
 	"https://raw.githubusercontent.com/gfpcom/free-proxy-list/main/list/socks5.txt",
 	"https://raw.githubusercontent.com/Skillter/ProxyGather/master/proxies/working-proxies-socks5.txt",
 	"https://raw.githubusercontent.com/hookzof/socks5_list/master/tg/socks.json",
+
+	// ── New: SOCKS5-only (from your file) ──────────────────────────────
+	"https://raw.githubusercontent.com/sylvanaswindrunner-proxy/free-proxy-list/refs/heads/main/proxies/socks5.txt",
+	"https://raw.githubusercontent.com/zloi-user/hideip.me/refs/heads/main/socks5.txt",
+	"https://raw.githubusercontent.com/Argh94/Proxy-List/refs/heads/main/SOCKS5.txt",
+	"https://raw.githubusercontent.com/VPSLabCloud/VPSLab-Free-Proxy-List/refs/heads/main/socks5_all.txt",
+	"https://raw.githubusercontent.com/Vann-Dev/proxy-list/refs/heads/main/proxies/socks5.txt",
+	"https://raw.githubusercontent.com/hproxy-com/free-proxy-list/refs/heads/main/socks5.txt",
+	"https://raw.githubusercontent.com/vmheaven/VMHeaven.io-Free-Proxy-List/refs/heads/main/socks5.txt",
+	"https://raw.githubusercontent.com/proxygenerator1/ProxyGenerator/refs/heads/main/Stable/socks5.txt",
+	"https://raw.githubusercontent.com/databay-labs/free-proxy-list/refs/heads/master/socks5.txt",
+	"https://raw.githubusercontent.com/Thordata/awesome-free-proxy-list/refs/heads/main/proxies/socks5.txt",
+	"https://raw.githubusercontent.com/Mohammedcha/ProxRipper/refs/heads/main/full_proxies/socks5.txt",
+	"https://raw.githubusercontent.com/stormsia/proxy-list/refs/heads/main/socks5.txt",
+
+	// ── New: mixed-protocol lists (HTTP+HTTPS+SOCKS4+SOCKS5) ───────────
+	// Non-SOCKS5 entries will simply fail the SOCKS5 handshake.
+	// Including these is harmless but adds wasted dials.
+	"https://raw.githubusercontent.com/proxifly/free-proxy-list/refs/heads/main/proxies/all/data.txt",
+	"https://raw.githubusercontent.com/iplocate/free-proxy-list/refs/heads/main/all-proxies.txt",
+	"https://raw.githubusercontent.com/ProxyScrape/free-proxy-list/refs/heads/main/proxies/all/data.txt",
+	"https://raw.githubusercontent.com/xyzs996/free-proxy-health-list/refs/heads/main/proxies/latency/fast/data.txt",
+	"https://cdn.jsdelivr.net/gh/proxifly/free-proxy-list@main/proxies/countries/US/data.txt",
+
+	// ── New: US-only SOCKS5 (redundant with globals above, kept anyway) ─
+	"https://raw.githubusercontent.com/proxygenerator1/ProxyGenerator/main/Stable/country/United%20States/socks5.txt",
+	"https://raw.githubusercontent.com/trio666/proxy-checker/main/country/US/socks5.txt",
+	"https://raw.githubusercontent.com/ClearProxy/checked-proxy-list/main/socks5/raw/country/US.txt",
+	"https://raw.githubusercontent.com/databay-labs/free-proxy-list/master/by-country/us/socks5.txt",
 }
 
 var (
@@ -207,7 +140,6 @@ type ProtocolStats struct {
 
 type Stats struct {
 	UpdatedUTC string        `json:"updated_utc"`
-	HTTP       ProtocolStats `json:"http"`
 	SOCKS5     ProtocolStats `json:"socks5"`
 }
 
@@ -420,46 +352,6 @@ func verifyHTTPSOverTunnel(conn net.Conn, start, deadline time.Time) (time.Durat
 	return time.Since(start), true
 }
 
-func checkHTTP(proxyAddr string, dialTimeout, totalTimeout time.Duration) (time.Duration, bool) {
-	start := time.Now()
-	deadline := start.Add(totalTimeout)
-
-	conn, err := net.DialTimeout("tcp", proxyAddr, dialTimeout)
-	if err != nil {
-		return 0, false
-	}
-	defer conn.Close()
-	_ = conn.SetDeadline(deadline)
-
-	connectReq := fmt.Sprintf(
-		"CONNECT %s:%d HTTP/1.1\r\nHost: %s:%d\r\nProxy-Connection: Keep-Alive\r\n\r\n",
-		probeHost, probePort, probeHost, probePort,
-	)
-	if _, err := conn.Write([]byte(connectReq)); err != nil {
-		return 0, false
-	}
-
-	br := bufio.NewReader(io.LimitReader(conn, 8192))
-	statusLine, err := br.ReadString('\n')
-	if err != nil || !strings.HasPrefix(statusLine, "HTTP/1.") || !strings.Contains(statusLine, " 200") {
-		return 0, false
-	}
-	for i := 0; i < 32; i++ {
-		line, err := br.ReadString('\n')
-		if err != nil {
-			return 0, false
-		}
-		if strings.TrimRight(line, "\r\n") == "" {
-			break
-		}
-	}
-	if br.Buffered() != 0 {
-		return 0, false
-	}
-
-	return verifyHTTPSOverTunnel(conn, start, deadline)
-}
-
 // checkSOCKS5 performs an RFC 1928 handshake (no-auth + CONNECT :443), verifies TLS, and checks Cloudflare trace.
 func checkSOCKS5(proxyAddr string, dialTimeout, totalTimeout time.Duration) (time.Duration, bool) {
 	start := time.Now()
@@ -536,11 +428,8 @@ func formatLines(items []string) []byte {
 	return []byte(strings.Join(items, "\n") + "\n")
 }
 
-func writeOutputs(nowUTC time.Time, stats Stats, httpWorking, socks5Working []string) error {
+func writeOutputs(nowUTC time.Time, stats Stats, socks5Working []string) error {
 	if err := os.MkdirAll("proxies", 0o755); err != nil {
-		return err
-	}
-	if err := os.WriteFile(filepath.Join("proxies", "http.txt"), formatLines(httpWorking), 0o644); err != nil {
 		return err
 	}
 	if err := os.WriteFile(filepath.Join("proxies", "socks5.txt"), formatLines(socks5Working), 0o644); err != nil {
@@ -580,12 +469,10 @@ func updateReadmeStats(path string, nowUTC time.Time, s Stats) error {
 
 | Protocol | Tested | Working | Failed | Pass Rate | Raw List |
 | :--- | :---: | :---: | :---: | :---: | :--- |
-| **HTTP** | %d | **%d** | %d | %s | [http.txt](%s/http.txt) |
 | **SOCKS5** | %d | **%d** | %d | %s | [socks5.txt](%s/socks5.txt) |
 %s`,
 		statsStartTag,
 		nowUTC.Format("2006-01-02 15:04 UTC"),
-		s.HTTP.Tested, s.HTTP.Working, s.HTTP.Failed, successRate(s.HTTP.Working, s.HTTP.Tested), rawBaseURL,
 		s.SOCKS5.Tested, s.SOCKS5.Working, s.SOCKS5.Failed, successRate(s.SOCKS5.Working, s.SOCKS5.Tested), rawBaseURL,
 		statsEndTag,
 	)
@@ -730,9 +617,6 @@ type liveTracker struct {
 	lastText      string
 	mu            sync.Mutex
 	phase         string
-	httpTotal     int
-	httpChecked   int
-	httpWorking   int
 	socks5Total   int
 	socks5Checked int
 	socks5Working int
@@ -758,9 +642,8 @@ func (t *liveTracker) start() {
 	t.mu.Unlock()
 }
 
-func (t *liveTracker) setTotals(httpTotal, socks5Total int) {
+func (t *liveTracker) setTotals(socks5Total int) {
 	t.mu.Lock()
-	t.httpTotal = httpTotal
 	t.socks5Total = socks5Total
 	t.mu.Unlock()
 }
@@ -768,13 +651,6 @@ func (t *liveTracker) setTotals(httpTotal, socks5Total int) {
 func (t *liveTracker) setPhase(phase string) {
 	t.mu.Lock()
 	t.phase = phase
-	t.mu.Unlock()
-}
-
-func (t *liveTracker) setHTTPProgress(checked, working int) {
-	t.mu.Lock()
-	t.httpChecked = checked
-	t.httpWorking = working
 	t.mu.Unlock()
 }
 
@@ -801,8 +677,6 @@ func (t *liveTracker) renderLocked() string {
 	switch t.phase {
 	case "gathering":
 		return "🔄 Proxy Scan Started\n📥 Gathering proxy lists from sources..."
-	case "http":
-		header = "🔄 Live Proxy Scan — Checking HTTP..."
 	case "socks5":
 		header = "🔄 Live Proxy Scan — Checking SOCKS5..."
 	case "uploading":
@@ -811,10 +685,6 @@ func (t *liveTracker) renderLocked() string {
 		header = "✅ Proxy Scan Completed"
 	}
 
-	httpFailed := t.httpChecked - t.httpWorking
-	if httpFailed < 0 {
-		httpFailed = 0
-	}
 	socks5Failed := t.socks5Checked - t.socks5Working
 	if socks5Failed < 0 {
 		socks5Failed = 0
@@ -822,17 +692,11 @@ func (t *liveTracker) renderLocked() string {
 
 	return fmt.Sprintf(
 		"%s\n⏱ Elapsed: %s\n\n"+
-			"🌐 HTTP Proxies (Collected: %d)\n"+
-			"%s %d%% (%d / %d)\n"+
-			"✅ Working: %d | ❌ Failed: %d\n\n"+
 			"🔒 SOCKS5 Proxies (Collected: %d)\n"+
 			"%s %d%% (%d / %d)\n"+
 			"✅ Working: %d | ❌ Failed: %d",
 		header,
 		formatDuration(time.Since(t.startedAt)),
-		t.httpTotal,
-		renderBar(t.httpChecked, t.httpTotal), pct(t.httpChecked, t.httpTotal), t.httpChecked, t.httpTotal,
-		t.httpWorking, httpFailed,
 		t.socks5Total,
 		renderBar(t.socks5Checked, t.socks5Total), pct(t.socks5Checked, t.socks5Total), t.socks5Checked, t.socks5Total,
 		t.socks5Working, socks5Failed,
@@ -867,14 +731,14 @@ func (t *liveTracker) update() {
 	t.mu.Unlock()
 }
 
-func sendTelegramSummary(botToken, chatID string, httpWorking, socks5Working int) error {
+func sendTelegramSummary(botToken, chatID string, socks5Working int) error {
 	payload := map[string]any{
 		"chat_id":                  chatID,
 		"parse_mode":               "HTML",
 		"disable_web_page_preview": true,
 		"text": fmt.Sprintf(
-			"✅ <b>Delivery complete</b>\n🌐 HTTP: <code>%d</code> | 🔒 SOCKS5: <code>%d</code>\n⏱ Next auto scan in <b>1 hour</b>",
-			httpWorking, socks5Working,
+			"✅ <b>Delivery complete</b>\n🔒 SOCKS5: <code>%d</code>\n⏱ Next auto scan in <b>1 hour</b>",
+			socks5Working,
 		),
 		"reply_markup": map[string]any{
 			"inline_keyboard": [][]map[string]string{
@@ -913,23 +777,11 @@ func main() {
 	}
 	tracker.start()
 
-	log.Printf("Gathering proxies (concurrency=%d, dialTimeout=%s, totalTimeout=%s)...", concurrency, dialTimeout, timeout)
-	httpCandidates := gatherProxies(httpSources, 15*time.Second)
+	log.Printf("Gathering SOCKS5 proxies (concurrency=%d, dialTimeout=%s, totalTimeout=%s)...", concurrency, dialTimeout, timeout)
 	socks5Candidates := gatherProxies(socks5Sources, 15*time.Second)
-	log.Printf("Gathered unique candidates: HTTP=%d, SOCKS5=%d", len(httpCandidates), len(socks5Candidates))
+	log.Printf("Gathered unique SOCKS5 candidates: %d", len(socks5Candidates))
 
-	tracker.setTotals(len(httpCandidates), len(socks5Candidates))
-	tracker.setPhase("http")
-	tracker.update()
-
-	httpWorking := verifyAll(httpCandidates, concurrency, func(addr string) (time.Duration, bool) {
-		return checkHTTP(addr, dialTimeout, timeout)
-	}, func(checked, working int) {
-		tracker.setHTTPProgress(checked, working)
-		tracker.update()
-	})
-	log.Printf("Verified HTTP proxies: %d / %d working", len(httpWorking), len(httpCandidates))
-
+	tracker.setTotals(len(socks5Candidates))
 	tracker.setPhase("socks5")
 	tracker.update()
 
@@ -944,11 +796,6 @@ func main() {
 	nowUTC := time.Now().UTC()
 	stats := Stats{
 		UpdatedUTC: nowUTC.Format(time.RFC3339),
-		HTTP: ProtocolStats{
-			Tested:  len(httpCandidates),
-			Working: len(httpWorking),
-			Failed:  len(httpCandidates) - len(httpWorking),
-		},
 		SOCKS5: ProtocolStats{
 			Tested:  len(socks5Candidates),
 			Working: len(socks5Working),
@@ -956,7 +803,7 @@ func main() {
 		},
 	}
 
-	if err := writeOutputs(nowUTC, stats, httpWorking, socks5Working); err != nil {
+	if err := writeOutputs(nowUTC, stats, socks5Working); err != nil {
 		log.Fatalf("Failed writing outputs: %v", err)
 	}
 
@@ -971,16 +818,6 @@ func main() {
 	fileTS := nowUTC.Format("20060102_150405")
 	displayTS := nowUTC.Format("2006-01-02 15:04 UTC")
 
-	if len(httpWorking) > 0 {
-		caption := fmt.Sprintf(
-			"🌐 <b>HTTP PROXY LIST</b>\n📊 Tested: <code>%d</code>\n✅ Working: <code>%d</code>\n❌ Failed: <code>%d</code>\n🕒 <code>%s</code>\n\n======================\n<b>List Of My Telegram Channel</b>\nhttps://t.me/HQPROX\nhttps://t.me/OneForAllHub\n======================\n⭐ <b>Star on GitHub:</b>\n%s",
-			stats.HTTP.Tested, stats.HTTP.Working, stats.HTTP.Failed, displayTS, repoURL,
-		)
-		if err := sendTelegramDocument(botToken, chatID, fmt.Sprintf("working_http_%s.txt", fileTS), formatLines(httpWorking), caption); err != nil {
-			log.Fatalf("Telegram HTTP document error: %v", err)
-		}
-	}
-
 	if len(socks5Working) > 0 {
 		caption := fmt.Sprintf(
 			"🔒 <b>SOCKS5 PROXY LIST</b>\n📊 Tested: <code>%d</code>\n✅ Working: <code>%d</code>\n❌ Failed: <code>%d</code>\n🕒 <code>%s</code>\n\n======================\n<b>List Of My Telegram Channel</b>\nhttps://t.me/HQPROX\nhttps://t.me/OneForAllHub\n======================\n⭐ <b>Star on GitHub:</b>\n%s",
@@ -991,7 +828,7 @@ func main() {
 		}
 	}
 
-	if err := sendTelegramSummary(botToken, chatID, stats.HTTP.Working, stats.SOCKS5.Working); err != nil {
+	if err := sendTelegramSummary(botToken, chatID, stats.SOCKS5.Working); err != nil {
 		log.Fatalf("Telegram summary error: %v", err)
 	}
 
