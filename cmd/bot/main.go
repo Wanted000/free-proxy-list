@@ -715,6 +715,8 @@ func (t *liveTracker) renderLocked() string {
 		return "🔄 Proxy Scan Started\n📥 Gathering proxy lists from sources..."
 	case "socks5":
 		header = "🔄 Live Proxy Scan — Checking SOCKS5..."
+	case "retrying":
+		header = "🔄 Live Proxy Scan — Retrying Dead Proxies..."
 	case "verifying":
 		header = "🛡️ Live Proxy Scan — Final Slow Verification..."
 	case "verifying2":
@@ -919,29 +921,20 @@ func main() {
 	tracker.update()
 
 	pass1Working := verifyAll(socks5Candidates, concurrency, func(addr string) (time.Duration, string, bool) {
-		// Retry loop: Try the proxy up to 2 times before marking it dead
-		for attempt := 0; attempt < 2; attempt++ {
-			// 1. Try Snapchat first
-			for _, target := range probeTargets {
-				if target.Name == "Snapchat" {
-					if latency, ok := checkSOCKS5(addr, target, dialTimeout, timeout); ok {
-						return latency, "Snapchat", true
-					}
+		// 1. Try Snapchat first
+		for _, target := range probeTargets {
+			if target.Name == "Snapchat" {
+				if latency, ok := checkSOCKS5(addr, target, dialTimeout, timeout); ok {
+					return latency, "Snapchat", true
 				}
 			}
-			// 2. If Snapchat fails, try the other targets (Cloudflare, etc)
-			for _, target := range probeTargets {
-				if target.Name != "Snapchat" {
-					if latency, ok := checkSOCKS5(addr, target, dialTimeout, timeout); ok {
-						return latency, target.Name, true
-					}
+		}
+		// 2. If Snapchat fails, try the other targets (Cloudflare, etc)
+		for _, target := range probeTargets {
+			if target.Name != "Snapchat" {
+				if latency, ok := checkSOCKS5(addr, target, dialTimeout, timeout); ok {
+					return latency, target.Name, true
 				}
-			}
-
-			// If we reach here, the proxy failed all targets on this attempt.
-			// If it's the first attempt, wait 1 second before retrying.
-			if attempt == 0 {
-				time.Sleep(1 * time.Second)
 			}
 		}
 		return 0, "", false
@@ -951,6 +944,59 @@ func main() {
 	})
 	log.Printf("Initial check: %d / %d working", len(pass1Working), len(socks5Candidates))
 
+	// --- RETRY DEAD PROXIES ---
+	// Find out which proxies failed the first pass
+	workingMap := make(map[string]bool)
+	for _, p := range pass1Working {
+		workingMap[p.addr] = true
+	}
+	var deadCandidates []string
+	for _, addr := range socks5Candidates {
+		if !workingMap[addr] {
+			deadCandidates = append(deadCandidates, addr)
+		}
+	}
+
+	// Retry the dead ones with a slightly longer timeout
+	if len(deadCandidates) > 0 {
+		log.Printf("Retrying %d dead proxies...", len(deadCandidates))
+
+		tracker.setPhase("retrying")
+		tracker.setTotals(len(deadCandidates))
+		tracker.setSOCKS5Progress(0, 0)
+		tracker.update()
+
+		// Increase timeout slightly for the retry (e.g., +1s dial, +2s total)
+		retryDialTimeout := dialTimeout + (1 * time.Second)
+		retryTimeout := timeout + (2 * time.Second)
+
+		retryWorking := verifyAll(deadCandidates, concurrency, func(addr string) (time.Duration, string, bool) {
+			for _, target := range probeTargets {
+				if target.Name == "Snapchat" {
+					if latency, ok := checkSOCKS5(addr, target, retryDialTimeout, retryTimeout); ok {
+						return latency, "Snapchat", true
+					}
+				}
+			}
+			for _, target := range probeTargets {
+				if target.Name != "Snapchat" {
+					if latency, ok := checkSOCKS5(addr, target, retryDialTimeout, retryTimeout); ok {
+						return latency, target.Name, true
+					}
+				}
+			}
+			return 0, "", false
+		}, func(checked, working int) {
+			tracker.setSOCKS5Progress(checked, working)
+			tracker.update()
+		})
+
+		// Merge the resurrected proxies into the main working list
+		pass1Working = append(pass1Working, retryWorking...)
+		log.Printf("Resurrected %d proxies from the dead list", len(retryWorking))
+	}
+
+	// Now proceed to the slow verifications with the full combined list
 	finalWorking := pass1Working
 
 	// --- SECONDARY VALIDATION (SLOWER) ---
