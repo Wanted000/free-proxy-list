@@ -38,7 +38,7 @@ jobs:
           # ADD THESE THREE LINES:
           TARGET_REPO_TOKEN: ${{ secrets.TARGET_REPO_TOKEN }}
           TARGET_REPO: "Wanted000/Socks5-Proxies"
-          TARGET_FILE: "socks5.txt"
+          TARGET_FILE: "test.txt"
           
           CONCURRENCY: "2500"
           DIAL_TIMEOUT_SEC: "3"
