@@ -10,7 +10,7 @@ permissions:
 
 concurrency:
   group: proxy-scan
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   scan-and-publish:
@@ -40,7 +40,7 @@ jobs:
           TARGET_REPO: "Wanted000/Socks5-Proxies"
           TARGET_FILE: "socks5.txt"
           
-          CONCURRENCY: "2500"
+          CONCURRENCY: "500"
           DIAL_TIMEOUT_SEC: "3"
           TIMEOUT_SEC: "8"
         run: |
