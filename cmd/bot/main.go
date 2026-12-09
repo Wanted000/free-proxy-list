@@ -718,6 +718,8 @@ func (t *liveTracker) renderLocked() string {
 		header = "🛡️ Live Proxy Scan — Final Slow Verification..."
 	case "verifying2":
 		header = "🛡️ Live Proxy Scan — Ultra Slow Verification..."
+	case "verifying3":
+		header = "🛡️ Live Proxy Scan — Insane Verification..."
 	case "uploading":
 		header = "📤 Uploading verified proxy files to Telegram..."
 	case "done":
@@ -975,6 +977,49 @@ func main() {
 			tracker.update()
 		})
 		log.Printf("Ultra-slow verification: %d proxies survived", len(finalWorking))
+	}
+
+	// --- QUATERNARY VALIDATION (INSANE SLOW) ---
+	if len(finalWorking) > 0 {
+		log.Printf("Starting insane re-verification for %d proxies...", len(finalWorking))
+
+		tracker.setPhase("verifying3")
+		tracker.setTotals(len(finalWorking))
+		tracker.setSOCKS5Progress(0, 0)
+		tracker.update()
+
+		// Maximum timeouts for the final pass (e.g., +6s dial, +12s total)
+		insaneDialTimeout := dialTimeout + (6 * time.Second)
+		insaneTimeout := timeout + (12 * time.Second)
+
+		var pass4Candidates []string
+		for _, p := range finalWorking {
+			pass4Candidates = append(pass4Candidates, p.addr)
+		}
+
+		finalWorking = verifyAll(pass4Candidates, concurrency, func(addr string) (time.Duration, string, bool) {
+			// 1. Try Snapchat first
+			for _, target := range probeTargets {
+				if target.Name == "Snapchat" {
+					if latency, ok := checkSOCKS5(addr, target, insaneDialTimeout, insaneTimeout); ok {
+						return latency, "Snapchat", true
+					}
+				}
+			}
+			// 2. If Snapchat fails, try the other targets
+			for _, target := range probeTargets {
+				if target.Name != "Snapchat" {
+					if latency, ok := checkSOCKS5(addr, target, insaneDialTimeout, insaneTimeout); ok {
+						return latency, target.Name, true
+					}
+				}
+			}
+			return 0, "", false
+		}, func(checked, working int) {
+			tracker.setSOCKS5Progress(checked, working)
+			tracker.update()
+		})
+		log.Printf("Insane verification: %d proxies survived", len(finalWorking))
 	}
 
 	// Format the final output into two categories
