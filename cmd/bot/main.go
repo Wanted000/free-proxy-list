@@ -68,11 +68,11 @@ var probeTargets = []ProbeTarget{
 		},
 	},
 	{
+		Name: "Snapchat",
 		Host: "www.snapchat.com",
 		Port: 443,
-		Path: "/web",
+		Path: "/",
 		Validate: func(body []byte) bool {
-			// Snapchat is heavily JS-gated. A successful TLS handshake and HTTP 200 is usually enough.
 			return len(body) > 0
 		},
 	},
@@ -376,7 +376,7 @@ func verifyHTTPSOverTunnel(conn net.Conn, target ProbeTarget, start, deadline ti
 		return 0, false
 	}
 	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
+	if resp.StatusCode >= 400 {
 		return 0, false
 	}
 	body, err := io.ReadAll(io.LimitReader(resp.Body, 64<<10))
@@ -876,9 +876,20 @@ func main() {
 	tracker.update()
 
 	pass1Working := verifyAll(socks5Candidates, concurrency, func(addr string) (time.Duration, string, bool) {
+		// 1. Try Snapchat first
 		for _, target := range probeTargets {
-			if latency, ok := checkSOCKS5(addr, target, dialTimeout, timeout); ok {
-				return latency, target.Name, true
+			if target.Name == "Snapchat" {
+				if latency, ok := checkSOCKS5(addr, target, dialTimeout, timeout); ok {
+					return latency, "Snapchat", true
+				}
+			}
+		}
+		// 2. If Snapchat fails, try the other targets (Cloudflare, etc)
+		for _, target := range probeTargets {
+			if target.Name != "Snapchat" {
+				if latency, ok := checkSOCKS5(addr, target, dialTimeout, timeout); ok {
+					return latency, target.Name, true
+				}
 			}
 		}
 		return 0, "", false
