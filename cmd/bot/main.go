@@ -323,7 +323,7 @@ func verifyAll(candidates []string, concurrency int, checkFn func(string) (time.
 		tickerWg.Add(1)
 		go func() {
 			defer tickerWg.Done()
-			ticker := time.NewTicker(1 * time.Second)
+			ticker := time.NewTicker(2 * time.Second)
 			defer ticker.Stop()
 			for {
 				select {
