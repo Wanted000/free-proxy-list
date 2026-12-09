@@ -919,20 +919,29 @@ func main() {
 	tracker.update()
 
 	pass1Working := verifyAll(socks5Candidates, concurrency, func(addr string) (time.Duration, string, bool) {
-		// 1. Try Snapchat first
-		for _, target := range probeTargets {
-			if target.Name == "Snapchat" {
-				if latency, ok := checkSOCKS5(addr, target, dialTimeout, timeout); ok {
-					return latency, "Snapchat", true
+		// Retry loop: Try the proxy up to 2 times before marking it dead
+		for attempt := 0; attempt < 2; attempt++ {
+			// 1. Try Snapchat first
+			for _, target := range probeTargets {
+				if target.Name == "Snapchat" {
+					if latency, ok := checkSOCKS5(addr, target, dialTimeout, timeout); ok {
+						return latency, "Snapchat", true
+					}
 				}
 			}
-		}
-		// 2. If Snapchat fails, try the other targets (Cloudflare, etc)
-		for _, target := range probeTargets {
-			if target.Name != "Snapchat" {
-				if latency, ok := checkSOCKS5(addr, target, dialTimeout, timeout); ok {
-					return latency, target.Name, true
+			// 2. If Snapchat fails, try the other targets (Cloudflare, etc)
+			for _, target := range probeTargets {
+				if target.Name != "Snapchat" {
+					if latency, ok := checkSOCKS5(addr, target, dialTimeout, timeout); ok {
+						return latency, target.Name, true
+					}
 				}
+			}
+
+			// If we reach here, the proxy failed all targets on this attempt.
+			// If it's the first attempt, wait 1 second before retrying.
+			if attempt == 0 {
+				time.Sleep(1 * time.Second)
 			}
 		}
 		return 0, "", false
