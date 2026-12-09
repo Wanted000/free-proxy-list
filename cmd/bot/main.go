@@ -961,9 +961,12 @@ func main() {
 	if len(deadCandidates) > 0 {
 		log.Printf("Retrying %d dead proxies...", len(deadCandidates))
 
+		// Save the amount of working proxies we already found
+		baseWorking := len(pass1Working)
+
 		tracker.setPhase("retrying")
 		tracker.setTotals(len(deadCandidates))
-		tracker.setSOCKS5Progress(0, 0)
+		tracker.setSOCKS5Progress(0, baseWorking) // Start the progress bar at 0, but show the real working count
 		tracker.update()
 
 		// Increase timeout slightly for the retry (e.g., +1s dial, +2s total)
@@ -987,7 +990,8 @@ func main() {
 			}
 			return 0, "", false
 		}, func(checked, working int) {
-			tracker.setSOCKS5Progress(checked, working)
+			// Add the newly found proxies to the base count so the number keeps growing
+			tracker.setSOCKS5Progress(checked, baseWorking+working)
 			tracker.update()
 		})
 
