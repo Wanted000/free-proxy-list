@@ -798,17 +798,6 @@ func sendTelegramSummary(botToken, chatID string, socks5Working int) error {
 			"✅ <b>Delivery complete</b>\n🔒 SOCKS5: <code>%d</code>\n⏱ Next auto scan in <b>1 hour</b>",
 			socks5Working,
 		),
-		"reply_markup": map[string]any{
-			"inline_keyboard": [][]map[string]string{
-				{
-					{"text": "🛡️ OneForAllHub", "url": "https://t.me/OneForAllHub"},
-					{"text": "🔥 HQPROX", "url": "https://t.me/HQPROX"},
-				},
-				{
-					{"text": "⭐ Star on GitHub", "url": repoURL},
-				},
-			},
-		},
 	}
 	_, err := postTelegramJSON(botToken, "sendMessage", payload)
 	return err
@@ -1085,8 +1074,8 @@ func main() {
 
 	if workingCount > 0 {
 		caption := fmt.Sprintf(
-			"🔒 <b>SOCKS5 PROXY LIST</b>\n📊 Tested: <code>%d</code>\n✅ Working: <code>%d</code>\n❌ Failed: <code>%d</code>\n🕒 <code>%s</code>\n\n======================\n<b>List Of My Telegram Channel</b>\nhttps://t.me/HQPROX\nhttps://t.me/OneForAllHub\n======================\n⭐ <b>Star on GitHub:</b>\n%s",
-			stats.SOCKS5.Tested, stats.SOCKS5.Working, stats.SOCKS5.Failed, displayTS, repoURL,
+			"🔒 <b>SOCKS5 PROXY LIST</b>\n📊 Tested: <code>%d</code>\n✅ Working: <code>%d</code>\n❌ Failed: <code>%d</code>\n🕒 <code>%s</code>",
+			stats.SOCKS5.Tested, stats.SOCKS5.Working, stats.SOCKS5.Failed, displayTS,
 		)
 		if err := sendTelegramDocument(botToken, chatID, fmt.Sprintf("working_socks5_%s.txt", fileTS), formatLines(socks5Working), caption); err != nil {
 			log.Fatalf("Telegram SOCKS5 document error: %v", err)
