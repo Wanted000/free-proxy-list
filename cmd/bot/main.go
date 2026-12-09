@@ -1116,16 +1116,12 @@ Normal-Speed: These are proxies that have an average speed, so not slow but not 
 (THIS IS AS FAST AS THEY GET, DON'T BE INSANELY IMPATIENT FOR A WEBSITE TO LOAD.)
 
 
-Proxies that DO work for Snapchat:
+Proxies that MIGHT work for Snapchat:
 %s
 
 
-Proxies that MIGHT work for Snapchat:
-(Add these manually)
-
-
 Fast-Speed Confirmed/Checked Proxies (Best to use):
-(Add these manually)
+
 
 
 Fast-Speed Unconfirmed/Unchecked Proxies (Still a high chance they will work)
@@ -1133,7 +1129,7 @@ Fast-Speed Unconfirmed/Unchecked Proxies (Still a high chance they will work)
 
 
 Normal-Speed Confirmed/Checked Proxies:
-(Add these manually)
+
 
 
 Normal-Speed Unconfirmed/Unchecked Proxies:
