@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/tls"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -833,6 +834,57 @@ func filterUSProxies(proxies []string, dbPath string) []string {
 	return filtered
 }
 
+func pushToTargetRepo(repo, filePath, token, content string) error {
+	apiURL := fmt.Sprintf("https://api.github.com/repos/%s/contents/%s", repo, filePath)
+
+	// 1. Get the current SHA of the file (required to update it)
+	req, _ := http.NewRequest("GET", apiURL, nil)
+	req.Header.Set("Authorization", "Bearer "+token)
+	req.Header.Set("Accept", "application/vnd.github.v3+json")
+
+	client := &http.Client{Timeout: 10 * time.Second}
+	resp, err := client.Do(req)
+	var sha string
+	if err == nil && resp.StatusCode == 200 {
+		var fileData struct {
+			Sha string `json:"sha"`
+		}
+		body, _ := io.ReadAll(resp.Body)
+		json.Unmarshal(body, &fileData)
+		sha = fileData.Sha
+	}
+	if resp != nil {
+		resp.Body.Close()
+	}
+
+	// 2. Send the new content
+	payload := map[string]string{
+		"message": "🤖 Auto-update verified proxies",
+		"content": base64.StdEncoding.EncodeToString([]byte(content)),
+	}
+	if sha != "" {
+		payload["sha"] = sha
+	}
+
+	jsonPayload, _ := json.Marshal(payload)
+	req, _ = http.NewRequest("PUT", apiURL, bytes.NewBuffer(jsonPayload))
+	req.Header.Set("Authorization", "Bearer "+token)
+	req.Header.Set("Accept", "application/vnd.github.v3+json")
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err = client.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != 200 && resp.StatusCode != 201 {
+		body, _ := io.ReadAll(resp.Body)
+		return fmt.Errorf("github api error (%d): %s", resp.StatusCode, string(body))
+	}
+	return nil
+}
+
 func main() {
 	concurrency := envInt("CONCURRENCY", 2500, 1, 8000)
 	dialTimeoutSec := envInt("DIAL_TIMEOUT_SEC", 3, 1, 15)
@@ -1022,10 +1074,11 @@ func main() {
 		log.Printf("Insane verification: %d proxies survived", len(finalWorking))
 	}
 
-	// Format the final output into two categories
+	// Format the final output into two categories for the GitHub repo text file
 	var snapchatProxies, otherProxies []string
 	var snapchatRaw, otherRaw []string
-	var fastRaw, normalRaw []string // Added fast and normal lists
+	var fastRaw, normalRaw []string
+	var snapchatIPs, fastIPs, normalIPs []string // For the second repo format
 
 	for _, p := range finalWorking {
 		ms := p.latency.Milliseconds()
@@ -1034,6 +1087,7 @@ func main() {
 		if p.target == "Snapchat" {
 			snapchatProxies = append(snapchatProxies, line)
 			snapchatRaw = append(snapchatRaw, p.addr)
+			snapchatIPs = append(snapchatIPs, p.addr)
 		} else {
 			otherProxies = append(otherProxies, line)
 			otherRaw = append(otherRaw, p.addr)
@@ -1042,10 +1096,53 @@ func main() {
 		// Categorize by speed (since finalWorking is already sorted fastest to slowest)
 		if ms <= 3000 {
 			fastRaw = append(fastRaw, p.addr)
+			fastIPs = append(fastIPs, p.addr)
 		} else if ms > 3000 && ms <= 10000 {
 			normalRaw = append(normalRaw, p.addr)
+			normalIPs = append(normalIPs, p.addr)
 		}
 	}
+
+	customFormat := fmt.Sprintf(`I will add more proxies every now and then. Checking like Thousands of proxies takes time but won't take hours, so expect more.
+If a proxy doesn't work, just use a different proxy
+
+If you use a proxy that says that it is confirmed it is working and fast but a website you visit doesn't load fast enough, that doesn't mean the proxy is slow; it just happens sometimes for certain websites. It can be fast for some websites and slow for some.
+
+Checked: This means I manually checked them using the Mullvad browser, and they DO WORK for browsing and visiting websites
+Unchecked: This means I still did check them using a tool I made, but DID NOT test them using Mullvad Browser.
+Fast-Speed: These are proxies that are faster than others and let you browse and/or go to websites faster, so it basically loads websites faster.
+Normal-Speed: These are proxies that have an average speed, so not slow but not fast.
+
+(THIS IS AS FAST AS THEY GET, DON'T BE INSANELY IMPATIENT FOR A WEBSITE TO LOAD.)
+
+
+Proxies that DO work for Snapchat:
+%s
+
+
+Proxies that MIGHT work for Snapchat:
+(Add these manually)
+
+
+Fast-Speed Confirmed/Checked Proxies (Best to use):
+(Add these manually)
+
+
+Fast-Speed Unconfirmed/Unchecked Proxies (Still a high chance they will work)
+%s
+
+
+Normal-Speed Confirmed/Checked Proxies:
+(Add these manually)
+
+
+Normal-Speed Unconfirmed/Unchecked Proxies:
+%s
+`,
+		strings.Join(snapchatIPs, "\n"),
+		strings.Join(fastIPs, "\n"),
+		strings.Join(normalIPs, "\n"),
+	)
 
 	var socks5Working []string
 
@@ -1082,6 +1179,11 @@ func main() {
 	if len(normalRaw) > 0 {
 		socks5Working = append(socks5Working, "==== NORMAL PROXIES (3000-10000ms) ====")
 		socks5Working = append(socks5Working, normalRaw...)
+	}
+
+	// Remove the very last blank line so the file ends cleanly
+	if len(socks5Working) > 0 && socks5Working[len(socks5Working)-1] == "" {
+		socks5Working = socks5Working[:len(socks5Working)-1]
 	}
 
 	// Remove the very last blank line so the file ends cleanly
@@ -1129,6 +1231,20 @@ func main() {
 
 	if err := sendTelegramSummary(botToken, chatID, stats.SOCKS5.Working); err != nil {
 		log.Fatalf("Telegram summary error: %v", err)
+	}
+
+	// Push to your second repository
+	targetRepo := os.Getenv("TARGET_REPO")
+	targetFile := os.Getenv("TARGET_FILE")
+	targetToken := os.Getenv("TARGET_REPO_TOKEN")
+
+	if targetRepo != "" && targetFile != "" && targetToken != "" {
+		log.Printf("Pushing formatted list to %s/%s...", targetRepo, targetFile)
+		if err := pushToTargetRepo(targetRepo, targetFile, targetToken, customFormat); err != nil {
+			log.Printf("warn: failed to push to target repo: %v", err)
+		} else {
+			log.Println("Successfully updated target repository!")
+		}
 	}
 
 	tracker.setPhase("done")
