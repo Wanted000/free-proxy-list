@@ -34,6 +34,9 @@ jobs:
           BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
           CHAT_ID: ${{ secrets.CHAT_ID }}
           STATUS_CHAT_ID: ${{ secrets.STATUS_CHAT_ID }}
+          TARGET_REPO_TOKEN: ${{ secrets.TARGET_REPO_TOKEN }}
+          TARGET_REPO: "YOUR_GITHUB_USERNAME/YOUR_SECOND_REPO_NAME" # <--- CHANGE THIS
+          TARGET_FILE: "proxies.txt" # <--- CHANGE THIS if your file has a different name
           CONCURRENCY: "2500"
           DIAL_TIMEOUT_SEC: "3"
           TIMEOUT_SEC: "8"
