@@ -34,9 +34,12 @@ jobs:
           BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
           CHAT_ID: ${{ secrets.CHAT_ID }}
           STATUS_CHAT_ID: ${{ secrets.STATUS_CHAT_ID }}
+          
+          # ADD THESE THREE LINES:
           TARGET_REPO_TOKEN: ${{ secrets.TARGET_REPO_TOKEN }}
-          TARGET_REPO: "YOUR_GITHUB_USERNAME/YOUR_SECOND_REPO_NAME" # <--- CHANGE THIS
-          TARGET_FILE: "proxies.txt" # <--- CHANGE THIS if your file has a different name
+          TARGET_REPO: "Wanted000/Socks5-Proxies"
+          TARGET_FILE: "socks5.txt"
+          
           CONCURRENCY: "2500"
           DIAL_TIMEOUT_SEC: "3"
           TIMEOUT_SEC: "8"
