@@ -1187,8 +1187,8 @@ func main() {
 					maxMs = dMs
 				}
 			}
-			// If the difference between the fastest and slowest check is <= 1500ms, it's stable!
-			if maxMs-minMs <= 1500 {
+			// If the difference between the fastest and slowest check is <= 4000ms, it's stable!
+			if maxMs-minMs <= 4000 {
 				isConfirmed = true
 			}
 		}
@@ -1285,11 +1285,6 @@ Normal-Speed Unconfirmed/Unchecked Proxies:
 	if len(normalRaw) > 0 {
 		socks5Working = append(socks5Working, "==== NORMAL PROXIES (3000-10000ms) ====")
 		socks5Working = append(socks5Working, normalRaw...)
-	}
-
-	// Remove the very last blank line so the file ends cleanly
-	if len(socks5Working) > 0 && socks5Working[len(socks5Working)-1] == "" {
-		socks5Working = socks5Working[:len(socks5Working)-1]
 	}
 
 	// Remove the very last blank line so the file ends cleanly
