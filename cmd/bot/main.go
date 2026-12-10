@@ -920,6 +920,9 @@ func main() {
 	tracker.setPhase("socks5")
 	tracker.update()
 
+	// Track latency history for all passes
+	latencyHistory := make(map[string][]time.Duration)
+
 	pass1Working := verifyAll(socks5Candidates, concurrency, func(addr string) (time.Duration, string, bool) {
 		// 1. Try Snapchat first
 		for _, target := range probeTargets {
@@ -943,6 +946,10 @@ func main() {
 		tracker.update()
 	})
 	log.Printf("Initial check: %d / %d working", len(pass1Working), len(socks5Candidates))
+
+	for _, p := range pass1Working {
+		latencyHistory[p.addr] = append(latencyHistory[p.addr], p.latency)
+	}
 
 	// --- RETRY DEAD PROXIES ---
 	// Find out which proxies failed the first pass
@@ -998,6 +1005,10 @@ func main() {
 		// Merge the resurrected proxies into the main working list
 		pass1Working = append(pass1Working, retryWorking...)
 		log.Printf("Resurrected %d proxies from the dead list", len(retryWorking))
+
+		for _, p := range retryWorking {
+			latencyHistory[p.addr] = append(latencyHistory[p.addr], p.latency)
+		}
 	}
 
 	// Now proceed to the slow verifications with the full combined list
@@ -1045,6 +1056,9 @@ func main() {
 			tracker.update()
 		})
 		log.Printf("Final slow verification: %d proxies survived", len(finalWorking))
+		for _, p := range finalWorking {
+			latencyHistory[p.addr] = append(latencyHistory[p.addr], p.latency)
+		}
 	}
 
 	// --- TERTIARY VALIDATION (ULTRA SLOW) ---
@@ -1088,6 +1102,9 @@ func main() {
 			tracker.update()
 		})
 		log.Printf("Ultra-slow verification: %d proxies survived", len(finalWorking))
+		for _, p := range finalWorking {
+			latencyHistory[p.addr] = append(latencyHistory[p.addr], p.latency)
+		}
 	}
 
 	// --- QUATERNARY VALIDATION (INSANE SLOW) ---
@@ -1131,13 +1148,17 @@ func main() {
 			tracker.update()
 		})
 		log.Printf("Insane verification: %d proxies survived", len(finalWorking))
+		for _, p := range finalWorking {
+			latencyHistory[p.addr] = append(latencyHistory[p.addr], p.latency)
+		}
 	}
 
 	// Format the final output into two categories for the GitHub repo text file
 	var snapchatProxies, otherProxies []string
 	var snapchatRaw, otherRaw []string
 	var fastRaw, normalRaw []string
-	var snapchatIPs, fastIPs, normalIPs []string // For the second repo format
+	// Generate the custom format for the second repo
+	var snapchatIPs, fastConfirmedIPs, fastUnconfirmedIPs, normalConfirmedIPs, normalUnconfirmedIPs []string
 
 	for _, p := range finalWorking {
 		ms := p.latency.Milliseconds()
@@ -1152,13 +1173,41 @@ func main() {
 			otherRaw = append(otherRaw, p.addr)
 		}
 
+		// Check if the proxy was consistent across all passes
+		isConfirmed := false
+		durations := latencyHistory[p.addr]
+		if len(durations) >= 2 {
+			minMs, maxMs := int64(999999), int64(0)
+			for _, d := range durations {
+				dMs := d.Milliseconds()
+				if dMs < minMs {
+					minMs = dMs
+				}
+				if dMs > maxMs {
+					maxMs = dMs
+				}
+			}
+			// If the difference between the fastest and slowest check is <= 1500ms, it's stable!
+			if maxMs-minMs <= 1500 {
+				isConfirmed = true
+			}
+		}
+
 		// Categorize by speed (since finalWorking is already sorted fastest to slowest)
 		if ms <= 3000 {
 			fastRaw = append(fastRaw, p.addr)
-			fastIPs = append(fastIPs, p.addr)
+			if isConfirmed {
+				fastConfirmedIPs = append(fastConfirmedIPs, p.addr)
+			} else {
+				fastUnconfirmedIPs = append(fastUnconfirmedIPs, p.addr)
+			}
 		} else if ms > 3000 && ms <= 10000 {
 			normalRaw = append(normalRaw, p.addr)
-			normalIPs = append(normalIPs, p.addr)
+			if isConfirmed {
+				normalConfirmedIPs = append(normalConfirmedIPs, p.addr)
+			} else {
+				normalUnconfirmedIPs = append(normalUnconfirmedIPs, p.addr)
+			}
 		}
 	}
 
@@ -1180,7 +1229,7 @@ Proxies that MIGHT work for Snapchat:
 
 
 Fast-Speed Confirmed/Checked Proxies (Best to use):
-
+%s
 
 
 Fast-Speed Unconfirmed/Unchecked Proxies (Still a high chance they will work)
@@ -1188,15 +1237,17 @@ Fast-Speed Unconfirmed/Unchecked Proxies (Still a high chance they will work)
 
 
 Normal-Speed Confirmed/Checked Proxies:
-
+%s
 
 
 Normal-Speed Unconfirmed/Unchecked Proxies:
 %s
 `,
 		strings.Join(snapchatIPs, "\n"),
-		strings.Join(fastIPs, "\n"),
-		strings.Join(normalIPs, "\n"),
+		strings.Join(fastConfirmedIPs, "\n"),
+		strings.Join(fastUnconfirmedIPs, "\n"),
+		strings.Join(normalConfirmedIPs, "\n"),
+		strings.Join(normalUnconfirmedIPs, "\n"),
 	)
 
 	var socks5Working []string
