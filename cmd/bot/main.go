@@ -922,7 +922,8 @@ func main() {
 
 	// Track latency history for all passes
 	latencyHistory := make(map[string][]time.Duration)
-	failedSnapchat := make(map[string]bool) // Tracks if a proxy ever fell back to another target
+	failedSnapchat := make(map[string]bool)    // Tracks if a proxy ever fell back to another target
+	succeededSnapchat := make(map[string]bool) // Tracks if a proxy EVER succeeded on Snapchat
 
 	pass1Working := verifyAll(socks5Candidates, concurrency, func(addr string) (time.Duration, string, bool) {
 		// 1. Try Snapchat first
@@ -952,6 +953,8 @@ func main() {
 		latencyHistory[p.addr] = append(latencyHistory[p.addr], p.latency)
 		if p.target != "Snapchat" {
 			failedSnapchat[p.addr] = true
+		} else {
+			succeededSnapchat[p.addr] = true
 		}
 	}
 
@@ -1014,6 +1017,8 @@ func main() {
 			latencyHistory[p.addr] = append(latencyHistory[p.addr], p.latency)
 			if p.target != "Snapchat" {
 				failedSnapchat[p.addr] = true
+			} else {
+				succeededSnapchat[p.addr] = true
 			}
 		}
 	}
@@ -1067,6 +1072,8 @@ func main() {
 			latencyHistory[p.addr] = append(latencyHistory[p.addr], p.latency)
 			if p.target != "Snapchat" {
 				failedSnapchat[p.addr] = true
+			} else {
+				succeededSnapchat[p.addr] = true
 			}
 		}
 	}
@@ -1116,6 +1123,8 @@ func main() {
 			latencyHistory[p.addr] = append(latencyHistory[p.addr], p.latency)
 			if p.target != "Snapchat" {
 				failedSnapchat[p.addr] = true
+			} else {
+				succeededSnapchat[p.addr] = true
 			}
 		}
 	}
@@ -1165,6 +1174,8 @@ func main() {
 			latencyHistory[p.addr] = append(latencyHistory[p.addr], p.latency)
 			if p.target != "Snapchat" {
 				failedSnapchat[p.addr] = true
+			} else {
+				succeededSnapchat[p.addr] = true
 			}
 		}
 	}
@@ -1180,16 +1191,19 @@ func main() {
 		ms := p.latency.Milliseconds()
 		line := fmt.Sprintf("%s | %dms", p.addr, ms)
 
-		if p.target == "Snapchat" {
-			snapchatProxies = append(snapchatProxies, line)
-			snapchatRaw = append(snapchatRaw, p.addr)
-
-			// If it never failed Snapchat in any pass, it goes to DOES. Otherwise, MIGHT.
+		// Did this proxy ever succeed on Snapchat?
+		if succeededSnapchat[p.addr] {
+			// If it succeeded, and NEVER failed, it goes to DOES
 			if !failedSnapchat[p.addr] {
 				snapchatDoesIPs = append(snapchatDoesIPs, p.addr)
 			} else {
 				snapchatMightIPs = append(snapchatMightIPs, p.addr)
 			}
+		}
+
+		if p.target == "Snapchat" {
+			snapchatProxies = append(snapchatProxies, line)
+			snapchatRaw = append(snapchatRaw, p.addr)
 		} else {
 			otherProxies = append(otherProxies, line)
 			otherRaw = append(otherRaw, p.addr)
