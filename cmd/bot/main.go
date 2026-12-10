@@ -922,6 +922,7 @@ func main() {
 
 	// Track latency history for all passes
 	latencyHistory := make(map[string][]time.Duration)
+	failedSnapchat := make(map[string]bool) // Tracks if a proxy ever fell back to another target
 
 	pass1Working := verifyAll(socks5Candidates, concurrency, func(addr string) (time.Duration, string, bool) {
 		// 1. Try Snapchat first
@@ -949,6 +950,9 @@ func main() {
 
 	for _, p := range pass1Working {
 		latencyHistory[p.addr] = append(latencyHistory[p.addr], p.latency)
+		if p.target != "Snapchat" {
+			failedSnapchat[p.addr] = true
+		}
 	}
 
 	// --- RETRY DEAD PROXIES ---
@@ -1008,6 +1012,9 @@ func main() {
 
 		for _, p := range retryWorking {
 			latencyHistory[p.addr] = append(latencyHistory[p.addr], p.latency)
+			if p.target != "Snapchat" {
+				failedSnapchat[p.addr] = true
+			}
 		}
 	}
 
@@ -1058,6 +1065,9 @@ func main() {
 		log.Printf("Final slow verification: %d proxies survived", len(finalWorking))
 		for _, p := range finalWorking {
 			latencyHistory[p.addr] = append(latencyHistory[p.addr], p.latency)
+			if p.target != "Snapchat" {
+				failedSnapchat[p.addr] = true
+			}
 		}
 	}
 
@@ -1104,6 +1114,9 @@ func main() {
 		log.Printf("Ultra-slow verification: %d proxies survived", len(finalWorking))
 		for _, p := range finalWorking {
 			latencyHistory[p.addr] = append(latencyHistory[p.addr], p.latency)
+			if p.target != "Snapchat" {
+				failedSnapchat[p.addr] = true
+			}
 		}
 	}
 
@@ -1150,6 +1163,9 @@ func main() {
 		log.Printf("Insane verification: %d proxies survived", len(finalWorking))
 		for _, p := range finalWorking {
 			latencyHistory[p.addr] = append(latencyHistory[p.addr], p.latency)
+			if p.target != "Snapchat" {
+				failedSnapchat[p.addr] = true
+			}
 		}
 	}
 
@@ -1158,7 +1174,7 @@ func main() {
 	var snapchatRaw, otherRaw []string
 	var fastRaw, normalRaw []string
 	// Generate the custom format for the second repo
-	var snapchatIPs, fastConfirmedIPs, fastUnconfirmedIPs, normalConfirmedIPs, normalUnconfirmedIPs []string
+	var snapchatDoesIPs, snapchatMightIPs, fastConfirmedIPs, fastUnconfirmedIPs, normalConfirmedIPs, normalUnconfirmedIPs []string
 
 	for _, p := range finalWorking {
 		ms := p.latency.Milliseconds()
@@ -1167,7 +1183,13 @@ func main() {
 		if p.target == "Snapchat" {
 			snapchatProxies = append(snapchatProxies, line)
 			snapchatRaw = append(snapchatRaw, p.addr)
-			snapchatIPs = append(snapchatIPs, p.addr)
+
+			// If it never failed Snapchat in any pass, it goes to DOES. Otherwise, MIGHT.
+			if !failedSnapchat[p.addr] {
+				snapchatDoesIPs = append(snapchatDoesIPs, p.addr)
+			} else {
+				snapchatMightIPs = append(snapchatMightIPs, p.addr)
+			}
 		} else {
 			otherProxies = append(otherProxies, line)
 			otherRaw = append(otherRaw, p.addr)
@@ -1224,6 +1246,10 @@ Normal-Speed: These are proxies that have an average speed, so not slow but not 
 (THIS IS AS FAST AS THEY GET, DON'T BE INSANELY IMPATIENT FOR A WEBSITE TO LOAD.)
 
 
+Proxies that DO work for Snapchat:
+%s
+
+
 Proxies that MIGHT work for Snapchat:
 %s
 
@@ -1243,7 +1269,8 @@ Normal-Speed Confirmed/Checked Proxies:
 Normal-Speed Unconfirmed/Unchecked Proxies:
 %s
 `,
-		strings.Join(snapchatIPs, "\n"),
+		strings.Join(snapchatDoesIPs, "\n"),
+		strings.Join(snapchatMightIPs, "\n"),
 		strings.Join(fastConfirmedIPs, "\n"),
 		strings.Join(fastUnconfirmedIPs, "\n"),
 		strings.Join(normalConfirmedIPs, "\n"),
