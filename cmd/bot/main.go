@@ -1238,8 +1238,8 @@ If a proxy doesn't work, just use a different proxy
 
 If you use a proxy that says that it is confirmed it is working and fast but a website you visit doesn't load fast enough, that doesn't mean the proxy is slow; it just happens sometimes for certain websites. It can be fast for some websites and slow for some.
 
-Checked: This means I manually checked them using the Mullvad browser, and they DO WORK for browsing and visiting websites
-Unchecked: This means I still did check them using a tool I made, but DID NOT test them using Mullvad Browser.
+Checked: This means I manually checked them using the Chrome Testing browser, and they DO WORK for browsing and visiting websites
+Unchecked: This means I still did check them using a tool I made, but DID NOT test them using Chrome Testing Browser.
 Fast-Speed: These are proxies that are faster than others and let you browse and/or go to websites faster, so it basically loads websites faster.
 Normal-Speed: These are proxies that have an average speed, so not slow but not fast.
 
