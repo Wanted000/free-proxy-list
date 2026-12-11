@@ -1,8 +1,8 @@
 {
-  "updated_utc": "2026-12-10T20:31:07Z",
+  "updated_utc": "2026-12-11T15:08:06Z",
   "socks5": {
-    "tested": 54790,
-    "working": 50,
-    "failed": 54740
+    "tested": 54956,
+    "working": 8,
+    "failed": 54948
   }
 }
