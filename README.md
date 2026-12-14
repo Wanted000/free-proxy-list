@@ -13,11 +13,11 @@
 ## 📊 Live Proxy Statistics
 
 <!-- STATS:START -->
-> **Last Updated:** `2026-12-14 15:21 UTC` · **Next Scan:** Automatic every 1 hour (`0 * * * *` UTC)
+> **Last Updated:** `2026-12-14 15:53 UTC` · **Next Scan:** Automatic every 1 hour (`0 * * * *` UTC)
 
 | Protocol | Tested | Working | Failed | Pass Rate | Raw List |
 | :--- | :---: | :---: | :---: | :---: | :--- |
-| **SOCKS5** | 55040 | **23** | 55017 | 0.0% | [socks5.txt](https://raw.githubusercontent.com/sylvanaswindrunner-proxy/free-proxy-list/main/proxies/socks5.txt) |
+| **SOCKS5** | 55048 | **48** | 55000 | 0.1% | [socks5.txt](https://raw.githubusercontent.com/sylvanaswindrunner-proxy/free-proxy-list/main/proxies/socks5.txt) |
 <!-- STATS:END -->
 
 > JSON stats feed: [proxies/stats.json](https://raw.githubusercontent.com/sylvanaswindrunner-proxy/free-proxy-list/main/proxies/stats.json)
