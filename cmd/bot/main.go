@@ -81,6 +81,7 @@ var probeTargets = []ProbeTarget{
 
 var socks5Sources = []string{
 	// ── Original sources ───────────────────────────────────────────────
+	"https://raw.githubusercontent.com/Wanted000/testproxies/refs/heads/main/test.txt",
 	"https://raw.githubusercontent.com/TheSpeedX/PROXY-List/master/socks5.txt",
 	"https://raw.githubusercontent.com/TheSpeedX/SOCKS-List/master/socks5.txt",
 	"https://raw.githubusercontent.com/monosans/proxy-list/main/proxies/socks5.txt",
