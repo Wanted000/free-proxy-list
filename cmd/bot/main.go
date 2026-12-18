@@ -118,7 +118,7 @@ var socks5Sources = []string{
 	"https://www.proxy-list.download/api/v1/get?type=socks5",
 	"https://api.openproxylist.xyz/socks5.txt",
 	"https://proxyspace.pro/socks5.txt",
-	"https://api.proxyscrape.com/v4/free-proxy-list/get?request=display_proxies&protocol=socks5&proxy_format=ipport&format=text&timeout=20000",
+	"https://api.proxyscrape.com/v4/free-proxy-list/get?request=display_proxies&proxy_format=ipport&format=text&protocol=socks5&country=us",
 	"https://www.socks-proxy.net/",
 	"https://openproxy.space/list/socks5",
 	"https://spys.me/socks.txt",
